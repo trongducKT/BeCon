@@ -24,7 +24,7 @@ try:
         EnvInfo,
         OnlineReplayBuffer,
         ReplayBatch,
-        bootstrap_lcmorl_envs,
+        bootstrap_becon_envs,
         build_env_info,
         denormalize_action,
         extract_constraint_value,
@@ -36,13 +36,13 @@ try:
     from .metrics import cola_preference_grid, compute_ed, compute_hv, compute_ut, pareto_filter, preference_grid
     from .models import LatentConstrainedMoE, soft_update
     from .curriculum import PreferenceCoverageBuffer
-except ImportError:  # pragma: no cover - allows `python LCMORL/main.py`
+except ImportError:  # pragma: no cover - allows `python BECON/main.py`
     from data import (
         EnvConfig,
         EnvInfo,
         OnlineReplayBuffer,
         ReplayBatch,
-        bootstrap_lcmorl_envs,
+        bootstrap_becon_envs,
         build_env_info,
         denormalize_action,
         extract_constraint_value,
@@ -126,7 +126,7 @@ class TrainerConfig:
     story_eval_episodes: int = 1
     story_eval_adaptation_window: int = 10
     device: str = "cpu"
-    output_dir: str = "./LCMORL/results"
+    output_dir: str = "./BECON/results"
     seed: int = 0
     # P3: CVaR distributional constraint
     cvar_alpha: float = 0.9
@@ -1514,7 +1514,7 @@ class LatentConstrainedMoETrainer:
         }
 
     def evaluate(self, step: int) -> Dict[str, float]:
-        bootstrap_lcmorl_envs()
+        bootstrap_becon_envs()
         self.model.eval()
         prefs = self._build_eval_preferences()
         returns = []

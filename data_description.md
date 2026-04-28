@@ -7,12 +7,12 @@ Primary code sources:
 
 - Experiment runners: `experiments/run_locomotion.sh`,
   `experiments/run_building.sh`, `experiments/common.sh`
-- Environment registry: `LCMORL/environments/__init__.py`
-- Locomotion environments: `LCMORL/environments/*.py`
+- Environment registry: `BECON/environments/__init__.py`
+- Locomotion environments: `BECON/environments/*.py`
 - Building environment proxy: `comparison/building_envs.py`,
   `C-MORL/environments/building/env_building.py`
-- Preference, budget, and replay data path: `LCMORL/data.py`,
-  `LCMORL/trainer.py`, `LCMORL/metrics.py`
+- Preference, budget, and replay data path: `BECON/data.py`,
+  `BECON/trainer.py`, `BECON/metrics.py`
 
 All reward formulas below are per-step objective rewards. The reported
 evaluation metrics use episode returns, i.e. the sum of these vectors over one
@@ -39,7 +39,7 @@ u_t = w_t^T r_t
 U(tau, w) = w^T sum_t r_t
 ```
 
-LCMORL conditions the policy on the current preference, the budget, and a
+BECON conditions the policy on the current preference, the budget, and a
 history window. The transition history feature is
 
 ```text
@@ -58,7 +58,7 @@ Training preferences are sampled online:
   between speed and the four energy objectives, then sample a 4-way split
   inside the energy group.
 
-The default LCMORL preference process in the experiment scripts is preference
+The default BECON preference process in the experiment scripts is preference
 drift:
 
 ```text
@@ -76,7 +76,7 @@ Evaluation preferences:
 - For `K = 2..6`, the default scheme is `cola_preference_grid(K)`.
 - Grid levels are `{2: 200, 3: 20, 4: 10, 5: 5, 6: 4}`.
 - This gives 201 preferences for 2d, 231 for 3d, 286 for 4d, and 126 for 5d.
-- Building-9d uses the LCMORL evaluation grid with 32 preferences because the
+- Building-9d uses the BECON evaluation grid with 32 preferences because the
   COLA grid is only defined for 2 to 6 objectives.
 
 ## Budget And Feasibility
@@ -120,7 +120,7 @@ C(tau) <= B, where B = 0.01
 non-dominated points that satisfy this budget. `Mean cost` is the average of
 `C(tau)` over evaluation preferences and episodes.
 
-LCMORL also supports dynamic budgets, where a sampled budget can drift during
+BECON also supports dynamic budgets, where a sampled budget can drift during
 rollout, but the main results here use the fixed budget above.
 
 ## Result Data Layout
@@ -129,16 +129,16 @@ rollout, but the main results here use the fixed budget above.
 
 - Main comparison: `main_results/comparison_runs/main`
 - Selected sensitivity: `main_results/comparison_runs/ablation/selected_sensitivity`
-- LCMORL component ablation: `main_results/comparison_runs/ablation/lcmorl`
+- BECON component ablation: `main_results/comparison_runs/ablation/becon`
 - Architecture ablation: `main_results/comparison_runs/ablation/arch_loco`
 
 The main comparison uses seed 1 and compares:
 
 ```text
-LCMORL, COLA, Q-Pensieve, C-MORL
+BECON, COLA, Q-Pensieve, C-MORL
 ```
 
-The selected sensitivity study uses LCMORL on:
+The selected sensitivity study uses BECON on:
 
 ```text
 MO-HalfCheetah-2d, MO-Ant-4d, MO-HalfCheetah-5d
@@ -152,9 +152,9 @@ intent_mix in {0.0, 0.25, 0.5, 0.75, 1.0}
 preference_drift in {0.05, 0.1, 0.2, 0.4}
 ```
 
-The LCMORL component ablation variants are:
+The BECON component ablation variants are:
 
-- `belief_feasible`: full/default LCMORL configuration.
+- `belief_feasible`: full/default BECON configuration.
 - `observed_only`: sets `intent_mix = 0.0`; the policy uses the observed
   preference/budget path without fusing inferred intent.
 - `no_history_belief`: disables the intent/belief path and sets
@@ -170,7 +170,7 @@ mlp, gru, tcn, transformer
 
 ## Dataset Summary
 
-| Dataset | Env id used by LCMORL | K | State dim | Action dim | Horizon | Eval preferences | Budget |
+| Dataset | Env id used by BECON | K | State dim | Action dim | Horizon | Eval preferences | Budget |
 | --- | --- | ---: | ---: | ---: | ---: | --- | ---: |
 | MO-Ant-2d | `MO-Ant-2d` | 2 | 27 | 8 | 500 | COLA 201 | 0.01 |
 | MO-HalfCheetah-2d | `MO-HalfCheetah-2d` | 2 | 17 | 6 | 500 | COLA 201 | 0.01 |
@@ -182,7 +182,7 @@ mlp, gru, tcn, transformer
 | MO-Ant-4d | `MO-Ant-4d` | 4 | 27 | 8 | 500 | COLA 286 | 0.01 |
 | MO-Ant-5d | `MO-Ant-5d` | 5 | 27 | 8 | 500 | COLA 126 | 0.01 |
 | MO-HalfCheetah-5d | `MO-HalfCheetah-5d` | 5 | 17 | 6 | 500 | COLA 126 | 0.01 |
-| Building-9d | `building_9d` | 9 | 29 | 23 | 480 | LCMORL 32 | 0.01 |
+| Building-9d | `building_9d` | 9 | 29 | 23 | 480 | BECON 32 | 0.01 |
 
 ## Dataset Details
 

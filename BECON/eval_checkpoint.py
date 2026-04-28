@@ -8,15 +8,15 @@ import torch
 
 try:
     from .trainer import LatentConstrainedMoETrainer, TrainerConfig
-except ImportError:  # pragma: no cover - allows `python LCMORL/eval_checkpoint.py`
+except ImportError:  # pragma: no cover - allows `python BECON/eval_checkpoint.py`
     from trainer import LatentConstrainedMoETrainer, TrainerConfig
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Evaluate an LCMORL checkpoint with an overridden preference grid.")
+    parser = argparse.ArgumentParser(description="Evaluate a BECON checkpoint with an overridden preference grid.")
     parser.add_argument("--checkpoint", type=str, required=True, help="Path to checkpoint_*.pt")
-    parser.add_argument("--eval-preferences", type=int, default=201, help="Only used when eval-preference-scheme=lcmorl.")
-    parser.add_argument("--eval-preference-scheme", choices=("cola", "lcmorl"), default="cola")
+    parser.add_argument("--eval-preferences", type=int, default=201, help="Only used when eval-preference-scheme=becon.")
+    parser.add_argument("--eval-preference-scheme", choices=("cola", "becon"), default="cola")
     parser.add_argument("--eval-episodes", type=int, default=None, help="Override eval episodes stored in the checkpoint config.")
     parser.add_argument("--output-dir", type=str, default=None, help="Directory for eval_step_<step>.json. Defaults to checkpoint parent.")
     parser.add_argument("--step", type=int, default=None, help="Step label used in the output filename. Defaults to the checkpoint step.")

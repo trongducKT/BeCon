@@ -8,7 +8,7 @@ import numpy as np
 from copy import deepcopy
 import itertools
 
-from LCMORL.metrics import compute_hv as shared_compute_hv
+from BECON.metrics import compute_hv as shared_compute_hv
 
 def print_error(*message):
     print('\033[91m', 'ERROR ', *message, '\033[0m')

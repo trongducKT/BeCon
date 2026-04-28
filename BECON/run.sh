@@ -10,7 +10,7 @@ DEVICE="${DEVICE:-cuda:0}"
 TOTAL_STEPS="${TOTAL_STEPS:-300000}"
 EVAL_INTERVAL="${EVAL_INTERVAL:-50000}"
 SAVE_INTERVAL="${SAVE_INTERVAL:-100000}"
-OUTPUT_ROOT="${OUTPUT_ROOT:-./LCMORL/results}"
+OUTPUT_ROOT="${OUTPUT_ROOT:-./BECON/results}"
 
 COMMON_ARGS=(
   --env-id "$ENV_ID"
@@ -51,7 +51,7 @@ run_case() {
   local name="$1"
   shift
   echo "[run] $name"
-  python -m LCMORL.main "${COMMON_ARGS[@]}" --output-dir "$OUTPUT_ROOT/$name" "$@"
+  python -m BECON.main "${COMMON_ARGS[@]}" --output-dir "$OUTPUT_ROOT/$name" "$@"
 }
 
 case "$MODE" in

@@ -61,7 +61,7 @@ class ReplayBatch:
     indices: np.ndarray
 
 
-def bootstrap_lcmorl_envs() -> None:
+def bootstrap_becon_envs() -> None:
     try:
         from . import environments  # noqa: F401
     except ImportError:
@@ -69,19 +69,19 @@ def bootstrap_lcmorl_envs() -> None:
             import environments  # type: ignore # noqa: F401
         except ModuleNotFoundError as exc:
             raise RuntimeError(
-                "Could not register LCMORL environments. "
-                "Expected the local `LCMORL/environments` package to be importable."
+                "Could not register BECON environments. "
+                "Expected the local `BECON/environments` package to be importable."
             ) from exc
 
 
 def make_env(env_id: str, workspace_root: Optional[object] = None, seed: Optional[int] = None) -> gym.Env:
     del workspace_root
-    bootstrap_lcmorl_envs()
+    bootstrap_becon_envs()
     try:
         env = gym.make(env_id, disable_env_checker=True)
     except Exception as exc:
         raise RuntimeError(
-            f"Failed to create LCMORL environment {env_id!r}. "
+            f"Failed to create BECON environment {env_id!r}. "
             "This usually means the local environment registry or MuJoCo dependencies "
             "are not installed correctly for the current Gym/Gymnasium stack."
         ) from exc

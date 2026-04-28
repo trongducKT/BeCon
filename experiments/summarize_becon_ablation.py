@@ -36,8 +36,8 @@ DEFAULT_METRICS = [
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Summarize LCMORL ablation outputs into CSV/Markdown tables.")
-    parser.add_argument("--root", type=str, default="./comparison_runs/ablation/lcmorl", help="Root directory produced by experiments/run_lcmorl_ablation.sh")
+    parser = argparse.ArgumentParser(description="Summarize BECON ablation outputs into CSV/Markdown tables.")
+    parser.add_argument("--root", type=str, default="./comparison_runs/ablation/becon", help="Root directory produced by experiments/run_becon_ablation.sh")
     parser.add_argument("--metrics", type=str, default=",".join(DEFAULT_METRICS), help="Comma-separated metric list to report.")
     parser.add_argument("--output-prefix", type=str, default="ablation_summary", help="Output file prefix written under --root.")
     return parser.parse_args()

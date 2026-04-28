@@ -17,7 +17,7 @@ REPO_ROOT="$(cd "${EXPERIMENTS_DIR}/.." && pwd)"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=lcmorl cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
 : "${WANDB_MODE:=disabled}"
 : "${WANDB_DISABLED:=true}"
 : "${WANDB_SILENT:=true}"
@@ -123,7 +123,7 @@ exp_skip() {
   printf '[skip] group=%s env=%s alg=%s reason=%s\n' "$group" "$env_name" "$alg_name" "$reason"
 }
 
-exp_run_lcmorl_variant() {
+exp_run_becon_variant() {
   local variant="$1"
   local env_id="$2"
   local seed="$3"
@@ -133,40 +133,40 @@ exp_run_lcmorl_variant() {
 
   local intent_enabled=1
   local use_feasibility=1
-  local preference_mode="${LCMORL_PREFERENCE_MODE:-drift}"
-  local preference_refresh_steps="${LCMORL_PREFERENCE_REFRESH_STEPS:-50}"
-  local preference_drift="${LCMORL_PREFERENCE_DRIFT:-0.2}"
-  local history_length="${LCMORL_HISTORY_LENGTH:-8}"
-  local belief_encoder="${LCMORL_BELIEF_ENCODER:-gru}"
-  local belief_transformer_heads="${LCMORL_BELIEF_TRANSFORMER_HEADS:-4}"
-  local belief_transformer_layers="${LCMORL_BELIEF_TRANSFORMER_LAYERS:-2}"
-  local belief_tcn_layers="${LCMORL_BELIEF_TCN_LAYERS:-2}"
-  local belief_tcn_kernel_size="${LCMORL_BELIEF_TCN_KERNEL_SIZE:-3}"
-  local intent_mix="${LCMORL_INTENT_MIX:-0.5}"
-  local intent_coef="${LCMORL_INTENT_COEF:-1.0}"
-  local belief_kl_coef="${LCMORL_BELIEF_KL_COEF:-0.001}"
+  local preference_mode="${BECON_PREFERENCE_MODE:-drift}"
+  local preference_refresh_steps="${BECON_PREFERENCE_REFRESH_STEPS:-50}"
+  local preference_drift="${BECON_PREFERENCE_DRIFT:-0.2}"
+  local history_length="${BECON_HISTORY_LENGTH:-8}"
+  local belief_encoder="${BECON_BELIEF_ENCODER:-gru}"
+  local belief_transformer_heads="${BECON_BELIEF_TRANSFORMER_HEADS:-4}"
+  local belief_transformer_layers="${BECON_BELIEF_TRANSFORMER_LAYERS:-2}"
+  local belief_tcn_layers="${BECON_BELIEF_TCN_LAYERS:-2}"
+  local belief_tcn_kernel_size="${BECON_BELIEF_TCN_KERNEL_SIZE:-3}"
+  local intent_mix="${BECON_INTENT_MIX:-0.5}"
+  local intent_coef="${BECON_INTENT_COEF:-1.0}"
+  local belief_kl_coef="${BECON_BELIEF_KL_COEF:-0.001}"
   local active_query_coef="0.0"
   local intent_transition_coef="0.0"
-  local contrastive_coef="${LCMORL_CONTRASTIVE_COEF:-0.0}"
-  local curriculum_prob="${LCMORL_CURRICULUM_PROB:-0.0}"
-  local curriculum_ucb_coef="${LCMORL_CURRICULUM_UCB_COEF:-1.0}"
+  local contrastive_coef="${BECON_CONTRASTIVE_COEF:-0.0}"
+  local curriculum_prob="${BECON_CURRICULUM_PROB:-0.0}"
+  local curriculum_ucb_coef="${BECON_CURRICULUM_UCB_COEF:-1.0}"
   local adaptive_value_support=1
-  local constraint_warmup_steps="${LCMORL_CONSTRAINT_WARMUP_STEPS:-10000}"
-  local budget_utilization_coef="${LCMORL_BUDGET_UTILIZATION_COEF:-0.2}"
-  local budget_utilization_target="${LCMORL_BUDGET_UTILIZATION_TARGET:-0.9}"
-  local constraint_coef="${LCMORL_CONSTRAINT_COEF:-0.5}"
-  local memory_size="${LCMORL_MEMORY_SIZE:-1000000}"
-  local start_steps="${LCMORL_START_STEPS:-10000}"
-  local batch_size="${LCMORL_BATCH_SIZE:-256}"
-  local log_interval="${LCMORL_LOG_INTERVAL:-1000}"
-  local eval_preferences="${LCMORL_EVAL_PREFERENCES:-201}"
-  local eval_preference_scheme="${LCMORL_EVAL_PREFERENCE_SCHEME:-cola}"
-  local story_eval_episodes="${LCMORL_STORY_EVAL_EPISODES:-1}"
-  local story_eval_adaptation_window="${LCMORL_STORY_EVAL_ADAPTATION_WINDOW:-10}"
-  local disable_story_eval="${LCMORL_DISABLE_STORY_EVAL:-0}"
+  local constraint_warmup_steps="${BECON_CONSTRAINT_WARMUP_STEPS:-10000}"
+  local budget_utilization_coef="${BECON_BUDGET_UTILIZATION_COEF:-0.2}"
+  local budget_utilization_target="${BECON_BUDGET_UTILIZATION_TARGET:-0.9}"
+  local constraint_coef="${BECON_CONSTRAINT_COEF:-0.5}"
+  local memory_size="${BECON_MEMORY_SIZE:-1000000}"
+  local start_steps="${BECON_START_STEPS:-10000}"
+  local batch_size="${BECON_BATCH_SIZE:-256}"
+  local log_interval="${BECON_LOG_INTERVAL:-1000}"
+  local eval_preferences="${BECON_EVAL_PREFERENCES:-201}"
+  local eval_preference_scheme="${BECON_EVAL_PREFERENCE_SCHEME:-cola}"
+  local story_eval_episodes="${BECON_STORY_EVAL_EPISODES:-1}"
+  local story_eval_adaptation_window="${BECON_STORY_EVAL_ADAPTATION_WINDOW:-10}"
+  local disable_story_eval="${BECON_DISABLE_STORY_EVAL:-0}"
 
   case "$variant" in
-    lcmorl|adaptive_lcmorl|belief_feasible|full)
+    becon|adaptive_becon|belief_feasible|full)
       ;;
     observed_only|no_fusion)
       intent_mix="0.0"
@@ -194,7 +194,7 @@ exp_run_lcmorl_variant() {
       constraint_warmup_steps="0"
       ;;
     *)
-      echo "Unknown LCMORL variant '$variant'." >&2
+      echo "Unknown BECON variant '$variant'." >&2
       return 1
       ;;
   esac
@@ -202,7 +202,7 @@ exp_run_lcmorl_variant() {
   mkdir -p "$output_dir"
 
   local -a cmd=(
-    python -m LCMORL.main
+    python -m BECON.main
     --env-id "$env_id"
     --device "$DEVICE"
     --seed "$seed"
@@ -227,7 +227,7 @@ exp_run_lcmorl_variant() {
     --belief-tcn-layers "$belief_tcn_layers"
     --belief-tcn-kernel-size "$belief_tcn_kernel_size"
     --adaptive-value-support
-    --latent-coef "${LCMORL_LATENT_COEF:-1.0}"
+    --latent-coef "${BECON_LATENT_COEF:-1.0}"
     --contrastive-coef "$contrastive_coef"
     --curriculum-prob "$curriculum_prob"
     --curriculum-ucb-coef "$curriculum_ucb_coef"
@@ -273,13 +273,13 @@ exp_run_lcmorl_variant() {
   )
 }
 
-exp_run_lcmorl() {
+exp_run_becon() {
   local env_id="$1"
   local seed="$2"
   local output_dir="$3"
   local budget="$4"
   local action_cost_coef="$5"
-  exp_run_lcmorl_variant "lcmorl" "$env_id" "$seed" "$output_dir" "$budget" "$action_cost_coef"
+  exp_run_becon_variant "becon" "$env_id" "$seed" "$output_dir" "$budget" "$action_cost_coef"
 }
 
 exp_run_cola() {

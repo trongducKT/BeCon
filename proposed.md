@@ -1,4 +1,4 @@
-# LCMORL: History-Conditioned Belief for Constrained MORL under Drifting Preferences
+# BECON: History-Conditioned Belief for Constrained MORL under Drifting Preferences
 
 ## 1. Motivation
 
@@ -10,11 +10,11 @@ This creates three coupled difficulties:
 2. **Hidden feasibility state**. The relevant safety budget or cost tolerance may be partially observed, delayed, or noisy, and cannot always be recovered from the current state alone.
 3. **Context-dependent safety trade-offs**. A single global Lagrange multiplier is too coarse when both preference and budget vary across time and across trajectories.
 
-LCMORL is built around the thesis that **constrained online MORL under drifting preferences is better viewed as a partially observed control problem with hidden intent and hidden feasibility state**. The right object to infer is therefore not only the action value, but also a compact latent belief summarizing what the agent has recently experienced and what task it is effectively solving right now.
+BECON is built around the thesis that **constrained online MORL under drifting preferences is better viewed as a partially observed control problem with hidden intent and hidden feasibility state**. The right object to infer is therefore not only the action value, but also a compact latent belief summarizing what the agent has recently experienced and what task it is effectively solving right now.
 
 ## 2. Core Story
 
-The narrative of LCMORL is simple:
+The narrative of BECON is simple:
 
 - the agent observes the current environment state \(s_t\),
 - but the true decision context is governed by latent variables such as the current intent, preference drift, and budget/feasibility state,
@@ -33,7 +33,7 @@ The proposed method combines the following ideas into one constrained MORL frame
 3. **Context-aware constrained control**. The actor, critic, and learned cost model condition on the fused task context, while the dual safety mechanism conditions on the fused budget and latent intent. This makes the safety trade-off context-dependent rather than a single fixed scalar.
 4. **Unified training of value, belief, dynamics, and safety**. A distributional multi-objective critic, a learned cost model, temporal latent prediction, belief supervision, and safety-constrained policy optimization are optimized jointly.
 
-In the current implementation, LCMORL also includes several auxiliary extensions:
+In the current implementation, BECON also includes several auxiliary extensions:
 
 - a distributional constraint head that predicts a full cost distribution and exposes both mean cost and CVaR-style tail summaries,
 - a preference-coverage curriculum based on UCB over simplex cells,
@@ -70,7 +70,7 @@ The agent seeks a policy maximizing the scalarized discounted return while respe
 
 In the code, \(c_t\) is a one-step constraint signal. It is read from `info["constraint"]`, `info["cost"]`, or `info["violation"]` when available; otherwise it is derived from configured negative reward dimensions or from a quadratic action-cost proxy. Evaluation reports mean per-step cost against the budget.
 
-However, LCMORL assumes that the relevant task context is only partially observed. The agent has access to the current state \(s_t\), observed task signals \((w_t^{\text{obs}}, b_t^{\text{obs}})\), and a bounded history of recent transitions
+However, BECON assumes that the relevant task context is only partially observed. The agent has access to the current state \(s_t\), observed task signals \((w_t^{\text{obs}}, b_t^{\text{obs}})\), and a bounded history of recent transitions
 \[
 H_t = (\xi_{t-L}, \ldots, \xi_{t-1}),
 \]
@@ -92,7 +92,7 @@ The central modeling assumption is that hidden intent and hidden feasibility sta
 
 ## 5. Overview of the Algorithm
 
-At each decision step, LCMORL executes the following pipeline:
+At each decision step, BECON executes the following pipeline:
 
 1. Encode the current state \(s_t\) into a latent state representation \(e_t\).
 2. Encode recent transition history \(H_t\) into a latent belief \(z_t\), with associated uncertainty.
@@ -112,7 +112,7 @@ This yields a belief-conditioned constrained actor-critic architecture:
 
 ### 6.1. History-Conditioned Belief Inference
 
-LCMORL uses a configurable context encoder to summarize the recent history into a latent belief distribution:
+BECON uses a configurable context encoder to summarize the recent history into a latent belief distribution:
 
 \[
 q_\phi(z_t \mid H_t)
@@ -173,7 +173,7 @@ Thus the belief acts as an implicit estimator of both latent intent and latent f
 
 ### 6.3. Uncertainty-Gated Fusion
 
-The key architectural decision in LCMORL is that inferred task signals are **not** trusted uniformly. Instead, the model computes an uncertainty-aware mixing factor.
+The key architectural decision in BECON is that inferred task signals are **not** trusted uniformly. Instead, the model computes an uncertainty-aware mixing factor.
 
 With a global uncertainty scalar, the conceptual fusion would be
 
@@ -221,7 +221,7 @@ This design has an important interpretation: when history is absent or belief un
 
 ### 6.4. State Latent and Temporal Dynamics
 
-In parallel with intent inference, LCMORL learns a latent state representation
+In parallel with intent inference, BECON learns a latent state representation
 \[
 e_t = f_{\text{enc}}(s_t),
 \]
@@ -277,7 +277,7 @@ The log-density includes the standard squash correction:
 
 ### 6.6. Distributional Multi-Objective Critic
 
-LCMORL uses two distributional critics \(Q_1, Q_2\). Each critic predicts, for every objective \(i\), a categorical distribution over the current atom support
+BECON uses two distributional critics \(Q_1, Q_2\). Each critic predicts, for every objective \(i\), a categorical distribution over the current atom support
 \[
 \mathcal{Z} = \{z_1,\dots,z_N\},
 \qquad
@@ -340,7 +340,7 @@ The implementation also exposes a CVaR-style tail estimate:
 \mathbb{E}[c_t \mid c_t \ge \operatorname{VaR}_\alpha(c_t)].
 \]
 
-In discrete form, LCMORL approximates this by normalizing the probability mass above the \(\alpha\)-quantile and averaging the corresponding atoms. Importantly, **the default actor and dual updates use the mean cost \(\hat c_t\)**; the CVaR estimate is available as a risk-sensitive diagnostic and extension point.
+In discrete form, BECON approximates this by normalizing the probability mass above the \(\alpha\)-quantile and averaging the corresponding atoms. Importantly, **the default actor and dual updates use the mean cost \(\hat c_t\)**; the CVaR estimate is available as a risk-sensitive diagnostic and extension point.
 
 The dual safety variable is not a learned free scalar. It is a positive network conditioned on the fused budget and latent intent:
 
@@ -354,7 +354,7 @@ This makes the safety penalty adaptive to the inferred decision context.
 
 ### 6.8. Preference-Coverage Curriculum
 
-LCMORL optionally uses a curriculum over the preference simplex. The simplex is discretized into cells \(u_i\), taken from the COLA preference grid when available, and each cell tracks visit counts and cumulative scalarized utility. The UCB score is
+BECON optionally uses a curriculum over the preference simplex. The simplex is discretized into cells \(u_i\), taken from the COLA preference grid when available, and each cell tracks visit counts and cumulative scalarized utility. The UCB score is
 
 \[
 \operatorname{score}_i
@@ -390,7 +390,7 @@ Let \(\omega_n\) denote the importance weight of a replay sample (equal to \(1\)
 
 ### 7.1. Distributional Bellman Target
 
-For next action \(a_{t+1}' \sim \pi_\theta(\cdot \mid s_{t+1}, H_{t+1}, \tilde w_t, \tilde b_t)\), LCMORL computes the conservative next critic by selecting the head with lower scalarized expected value:
+For next action \(a_{t+1}' \sim \pi_\theta(\cdot \mid s_{t+1}, H_{t+1}, \tilde w_t, \tilde b_t)\), BECON computes the conservative next critic by selecting the head with lower scalarized expected value:
 
 \[
 j^\star
@@ -466,7 +466,7 @@ f_{\text{dyn}}(e_t,a_t) - e_{t+1}^{-}
 
 where \(e_{t+1}^{-}\) is the target encoder output detached from gradient flow.
 
-If contrastive learning is enabled, LCMORL also uses an InfoNCE-style loss. Let \(p(\cdot)\) denote the temporal projector. Then
+If contrastive learning is enabled, BECON also uses an InfoNCE-style loss. Let \(p(\cdot)\) denote the temporal projector. Then
 
 \[
 \mathcal{L}_{\text{ctr}}
@@ -681,7 +681,7 @@ If enabled, PCGrad can be used between the critic loss and the regularizer loss 
 
 ## 8. Preference and Budget Drift During Training
 
-LCMORL does not train only on fixed task specifications. During rollout, it explicitly refreshes preference and budget according to configurable schedules:
+BECON does not train only on fixed task specifications. During rollout, it explicitly refreshes preference and budget according to configurable schedules:
 
 - **episode mode**: keep preference fixed throughout an episode,
 - **step mode**: resample preference at refresh points,
@@ -713,7 +713,7 @@ This is essential to the paper story: the method is not only evaluated under dri
 
 ## 9. Algorithm Summary
 
-### Algorithm 1: LCMORL
+### Algorithm 1: BECON
 
 For each environment step:
 
@@ -756,4 +756,4 @@ This separation is important. The conceptual novelty is strongest when the paper
 
 ## 11. Concise Paper-Style Summary
 
-LCMORL formulates constrained MORL with drifting preferences as a partially observed decision problem. Instead of conditioning the policy only on the current state and exposed task specification, it learns a history-conditioned latent belief that infers hidden intent and feasible budget state from recent transitions. The inferred preference and budget are fused with observed task signals through uncertainty-aware gates, and the resulting context is consumed by a constrained actor-critic with a budget-conditioned dual variable. This yields an adaptive controller that can react to preference drift while maintaining feasibility, and that unifies value learning, belief inference, latent temporal modeling, and constrained policy optimization within a single training framework.
+BECON formulates constrained MORL with drifting preferences as a partially observed decision problem. Instead of conditioning the policy only on the current state and exposed task specification, it learns a history-conditioned latent belief that infers hidden intent and feasible budget state from recent transitions. The inferred preference and budget are fused with observed task signals through uncertainty-aware gates, and the resulting context is consumed by a constrained actor-critic with a budget-conditioned dual variable. This yields an adaptive controller that can react to preference drift while maintaining feasibility, and that unifies value learning, belief inference, latent temporal modeling, and constrained policy optimization within a single training framework.

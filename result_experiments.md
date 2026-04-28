@@ -7,47 +7,47 @@ are ordered by increasing objective dimension. Missing results are marked as
 
 | Dataset           | Algorithm  | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |
 | ----------------- | ---------- | ----------- | ----------- | --------- | --------- | -------------- |
-| MO-Ant-2d         | LCMORL     | 7.683e+06   | 2567.9873   | 1158.1196 | 0.0013    | 46             |
+| MO-Ant-2d         | BECON      | 7.683e+06   | 2567.9873   | 1158.1196 | 0.0013    | 46             |
 | MO-Ant-2d         | COLA       | 6.768e+06   | 2408.3706   | 1231.6636 | 0.0021    | 48             |
 | MO-Ant-2d         | Q-Pensieve | 5.441e+06   | 2189.1702   | 1028.0221 | 0.0028    | 15             |
 | MO-Ant-2d         | C-MORL     | 2.565e+05   | 506.4854    | 0.0000    | 9.054e-05 | 1              |
-| MO-HalfCheetah-2d | LCMORL     | 5.673e+06   | 2350.9263   | 982.6317  | 7.882e-04 | 82             |
+| MO-HalfCheetah-2d | BECON      | 5.673e+06   | 2350.9263   | 982.6317  | 7.882e-04 | 82             |
 | MO-HalfCheetah-2d | COLA       | 5.376e+06   | 2267.8894   | 244.3706  | 0.0019    | 38             |
 | MO-HalfCheetah-2d | Q-Pensieve | 5.612e+06   | 2301.8706   | 787.3596  | 0.0013    | 52             |
 | MO-HalfCheetah-2d | C-MORL     | 1.255e+06   | 1500.0981   | 1.9086    | 6.916e-06 | 3              |
-| MO-Hopper-2d      | LCMORL     | 1.289e+07   | 3525.4727   | 241.7372  | 0.0079    | 12             |
+| MO-Hopper-2d      | BECON      | 1.289e+07   | 3525.4727   | 241.7372  | 0.0079    | 12             |
 | MO-Hopper-2d      | COLA       | 0.0000      | 0.0000      | 1170.1781 | 0.0165    | 0              |
 | MO-Hopper-2d      | Q-Pensieve | 2.548e+06   | 1496.7170   | 604.4161  | 0.0042    | 53             |
 | MO-Hopper-2d      | C-MORL     | 1.164e+05   | 368.1632    | 101.1328  | 1.755e-05 | 5              |
-| MO-Humanoid       | LCMORL     | 2.037e+07   | 4625.8584   | 36.6487   | 9.343e-05 | 6              |
+| MO-Humanoid       | BECON      | 2.037e+07   | 4625.8584   | 36.6487   | 9.343e-05 | 6              |
 | MO-Humanoid       | COLA       | 8.978e+06   | 3129.2991   | 0.0000    | 7.200e-04 | 1              |
 | MO-Humanoid       | Q-Pensieve | 1.260e+07   | 3444.4583   | 1150.9343 | 5.978e-04 | 6              |
 | MO-Humanoid       | C-MORL     | 89853.1188  | 307.3476    | 13.5719   | 5.359e-05 | 2              |
-| MO-Swimmer-2d     | LCMORL     | 6711.0049   | 96.3782     | 3.9458    | 5.654e-05 | 110            |
+| MO-Swimmer-2d     | BECON      | 6711.0049   | 96.3782     | 3.9458    | 5.654e-05 | 110            |
 | MO-Swimmer-2d     | COLA       | 8465.1203   | 99.7463     | 10.7216   | 6.549e-04 | 48             |
 | MO-Swimmer-2d     | Q-Pensieve | 15633.6274  | 119.4945    | 23.8841   | 0.0011    | 93             |
 | MO-Swimmer-2d     | C-MORL     | 5448.7399   | 91.2263     | 13.8619   | 2.368e-04 | 8              |
-| MO-Ant-3d         | LCMORL     | 9.975e+09   | 2045.2821   | 1576.8547 | 0.0014    | 140            |
+| MO-Ant-3d         | BECON      | 9.975e+09   | 2045.2821   | 1576.8547 | 0.0014    | 140            |
 | MO-Ant-3d         | COLA       | 7.205e+09   | 1910.7015   | 1236.5016 | 0.0047    | 72             |
 | MO-Ant-3d         | Q-Pensieve | 2.176e+09   | 1237.4857   | 851.0717  | 0.0037    | 65             |
 | MO-Ant-3d         | C-MORL     | 4.360e+05   | 672.6539    | 13.0971   | 4.830e-05 | 6              |
-| MO-Walker2d-3d    | LCMORL     | 5.599e+09   | 1753.1158   | 471.5400  | 6.047e-04 | 175            |
+| MO-Walker2d-3d    | BECON      | 5.599e+09   | 1753.1158   | 471.5400  | 6.047e-04 | 175            |
 | MO-Walker2d-3d    | COLA       | 6.130e+09   | 1757.7865   | 687.8150  | 0.0021    | 143            |
 | MO-Walker2d-3d    | Q-Pensieve | 5.344e+09   | 1692.2832   | 650.9243  | 0.0024    | 86             |
 | MO-Walker2d-3d    | C-MORL     | 4.120e+08   | 854.5170    | 0.0000    | 3.951e-05 | 1              |
-| MO-Ant-4d         | LCMORL     | 4.904e+14   | 4683.0078   | 93.1731   | 0.0015    | 28             |
+| MO-Ant-4d         | BECON      | 4.904e+14   | 4683.0078   | 93.1731   | 0.0015    | 28             |
 | MO-Ant-4d         | COLA       | 2.353e+14   | 3893.7378   | 137.3620  | 0.0035    | 6              |
 | MO-Ant-4d         | Q-Pensieve | 2.442e+14   | 3863.5349   | 356.3008  | 0.0030    | 41             |
 | MO-Ant-4d         | C-MORL     | 1.692e+13   | 2026.8612   | 65.4956   | 1.347e-04 | 2              |
-| MO-Ant-5d         | LCMORL     | 3.487e+16   | 2035.8667   | 1189.2666 | 4.000e-04 | 102            |
+| MO-Ant-5d         | BECON      | 3.487e+16   | 2035.8667   | 1189.2666 | 4.000e-04 | 102            |
 | MO-Ant-5d         | COLA       | 1.739e+16   | 1791.1959   | 783.9364  | 9.468e-04 | 75             |
 | MO-Ant-5d         | Q-Pensieve | 2.548e+16   | 1910.6097   | 930.2936  | 0.0011    | 66             |
 | MO-Ant-5d         | C-MORL     | 8.982e+14   | 1605.2838   | 42.8137   | 5.694e-05 | 7              |
-| MO-HalfCheetah-5d | LCMORL     | 1.141e+17   | 2846.9597   | 3059.5933 | 0.0017    | 109            |
+| MO-HalfCheetah-5d | BECON      | 1.141e+17   | 2846.9597   | 3059.5933 | 0.0017    | 109            |
 | MO-HalfCheetah-5d | COLA       | 3.878e+16   | 2606.5754   | 3138.4504 | 0.0048    | 65             |
 | MO-HalfCheetah-5d | Q-Pensieve | 1.735e+16   | 1936.1764   | 1166.7927 | 0.0027    | 66             |
 | MO-HalfCheetah-5d | C-MORL     | 0.0000      | 0.0000      | 0.0000    | 0.0000    | 0              |
-| Building-9d       | LCMORL     | 6.857e+31   | 3441.8701   | 195.8216  | 8.475e-04 | 21             |
+| Building-9d       | BECON      | 6.857e+31   | 3441.8701   | 195.8216  | 8.475e-04 | 21             |
 | Building-9d       | COLA       | 5.978e+31   | 3399.2366   | 362.1852  | 0.0056    | 32             |
 | Building-9d       | Q-Pensieve | 5.694e+31   | 3383.2876   | 226.8605  | 0.0066    | 27             |
 | Building-9d       | C-MORL     | 5.674e+31   | 3384.6411   | 249.5277  | 2.187e-04 | 9              |
@@ -114,9 +114,9 @@ Source: `main_results/comparison_runs/ablation/selected_sensitivity`. Values are
 | MO-HalfCheetah-5d | 0.2              | 7.353e+16   | 2405.2234   | 2012.3770 | 0.0015    | 118            |
 | MO-HalfCheetah-5d | 0.4              | 9.484e+16   | 2668.4617   | 2461.9238 | 0.0014    | 100            |
 
-## LCMORL Ablation Results
+## BECON Ablation Results
 
-Source: `main_results/comparison_runs/ablation/lcmorl`. Values are taken from the latest
+Source: `main_results/comparison_runs/ablation/becon`. Values are taken from the latest
 `eval_step_*.json` under each `seed1/<variant>/results` directory.
 
 | Dataset           | Variant           | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |

@@ -25,18 +25,18 @@ def register_standardized_benchmark_envs():
         return
 
     specs = (
-        ("MO-HalfCheetah-2d", "LCMORL.environments.half_cheetah:HalfCheetahEnv", 500),
-        ("MO-Hopper-2d", "LCMORL.environments.hopper:HopperEnv", 500),
-        ("MO-Ant-2d", "LCMORL.environments.ant:AntEnv", 500),
-        ("MO-Swimmer-2d", "LCMORL.environments.swimmer:SwimmerEnv", 500),
-        ("MO-Humanoid-2d", "LCMORL.environments.humanoid:HumanoidEnv", 1000),
-        ("MO-Hopper-3d", "LCMORL.environments.hopper_v3:HopperEnv", 500),
-        ("MO-Ant-3d", "LCMORL.environments.ant_v3:AntEnv", 500),
-        ("MO-Walker2d-3d", "LCMORL.environments.walker2d_v3:Walker2dEnv", 500),
-        ("MO-Ant-4d", "LCMORL.environments.ant_v4:AntEnv", 500),
-        ("MO-HalfCheetah-5d", "LCMORL.environments.half_cheetah_v5:HalfCheetahEnv", 500),
-        ("MO-Hopper-5d", "LCMORL.environments.hopper_v5:HopperEnv", 500),
-        ("MO-Ant-5d", "LCMORL.environments.ant_v5:AntEnv", 500),
+        ("MO-HalfCheetah-2d", "BECON.environments.half_cheetah:HalfCheetahEnv", 500),
+        ("MO-Hopper-2d", "BECON.environments.hopper:HopperEnv", 500),
+        ("MO-Ant-2d", "BECON.environments.ant:AntEnv", 500),
+        ("MO-Swimmer-2d", "BECON.environments.swimmer:SwimmerEnv", 500),
+        ("MO-Humanoid-2d", "BECON.environments.humanoid:HumanoidEnv", 1000),
+        ("MO-Hopper-3d", "BECON.environments.hopper_v3:HopperEnv", 500),
+        ("MO-Ant-3d", "BECON.environments.ant_v3:AntEnv", 500),
+        ("MO-Walker2d-3d", "BECON.environments.walker2d_v3:Walker2dEnv", 500),
+        ("MO-Ant-4d", "BECON.environments.ant_v4:AntEnv", 500),
+        ("MO-HalfCheetah-5d", "BECON.environments.half_cheetah_v5:HalfCheetahEnv", 500),
+        ("MO-Hopper-5d", "BECON.environments.hopper_v5:HopperEnv", 500),
+        ("MO-Ant-5d", "BECON.environments.ant_v5:AntEnv", 500),
     )
     for env_id, entry_point, max_episode_steps in specs:
         try:

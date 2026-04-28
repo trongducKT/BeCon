@@ -14,9 +14,9 @@
 __pycache__/
 *.py[cod]
 
-# LCMORL outputs
-/LCMORL/results/
-/LCMORL/wandb/
+# BECON outputs
+/BECON/results/
+/BECON/wandb/
 
 # COLA outputs
 /COLA/logs/

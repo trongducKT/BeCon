@@ -9,14 +9,14 @@ import torch
 try:
     from .trainer import LatentConstrainedMoETrainer, TrainerConfig
     from .wandb_utils import init_wandb_run
-except ImportError:  # pragma: no cover - allows `python LCMORL/main.py`
+except ImportError:  # pragma: no cover - allows `python BECON/main.py`
     from trainer import LatentConstrainedMoETrainer, TrainerConfig
     from wandb_utils import init_wandb_run
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Belief-conditioned constrained MORL trainer with active latent intent inference")
-    parser.add_argument("--env-id", "--env_id", dest="env_id", type=str, required=True, help="LCMORL environment id, e.g. MO-Hopper-v2")
+    parser.add_argument("--env-id", "--env_id", dest="env_id", type=str, required=True, help="BECON environment id, e.g. MO-Hopper-v2")
     parser.add_argument("--total-steps", type=int, default=100000)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--memory-size", type=int, default=1000000)
@@ -78,7 +78,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--save-interval", type=int, default=20000)
     parser.add_argument("--eval-preferences", type=int, default=24)
     parser.add_argument("--eval-episodes", type=int, default=3)
-    parser.add_argument("--eval-preference-scheme", choices=("cola", "lcmorl"), default="cola")
+    parser.add_argument("--eval-preference-scheme", choices=("cola", "becon"), default="cola")
     parser.add_argument("--disable-story-eval", action="store_true", default=False, help="Disable drift/story-focused evaluation alongside the standard Pareto-front evaluation.")
     parser.add_argument("--story-eval-episodes", type=int, default=1, help="Number of drift-focused story evaluation episodes per checkpoint.")
     parser.add_argument("--story-eval-adaptation-window", type=int, default=10, help="Number of steps after a preference/budget change used when measuring adaptation quality.")
@@ -86,8 +86,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cuda", dest="use_cuda", action="store_true")
     parser.add_argument("--cpu", dest="use_cuda", action="store_false")
     parser.add_argument("--cuda-device", "--cuda_device", dest="cuda_device", type=int, default=0)
-    parser.add_argument("--output-dir", type=str, default="./LCMORL/results")
-    parser.add_argument("--wandb-project", type=str, default="LCMORL")
+    parser.add_argument("--output-dir", type=str, default="./BECON/results")
+    parser.add_argument("--wandb-project", type=str, default="BECON")
     parser.add_argument("--wandb-name", type=str, default=None)
     parser.add_argument("--seed", type=int, default=0)
     # P3: CVaR distributional constraint
@@ -198,7 +198,7 @@ def main() -> None:
     args = parse_args()
     device = resolve_device(args)
     config = build_config(args, device)
-    run_name = args.wandb_name or f"LCMORL_env_{args.env_id}_seed_{args.seed}_pref_{args.preference_mode}"
+    run_name = args.wandb_name or f"BECON_env_{args.env_id}_seed_{args.seed}_pref_{args.preference_mode}"
     wandb_run = init_wandb_run(project=args.wandb_project, name=run_name, config=asdict(config))
     trainer = LatentConstrainedMoETrainer(config=config, workspace_root=Path(__file__).resolve().parents[1], wandb_run=wandb_run)
     trainer.train()

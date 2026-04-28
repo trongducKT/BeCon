@@ -9,7 +9,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=lcmorl cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
 
 exp_configure_device_args
 
@@ -21,7 +21,7 @@ require_building_deps() {
   exit 1
 }
 
-run_lcmorl_building_9d() {
+run_becon_building_9d() {
   local seed="$1"
   local output_dir="$2"
   local budget="$3"
@@ -30,10 +30,10 @@ run_lcmorl_building_9d() {
   mkdir -p "$output_dir"
 
   (
-    export LCMORL_EVAL_PREFERENCE_SCHEME="${LCMORL_EVAL_PREFERENCE_SCHEME:-lcmorl}"
-    export LCMORL_EVAL_PREFERENCES="${LCMORL_EVAL_PREFERENCES:-32}"
-    export LCMORL_HISTORY_LENGTH="${LCMORL_HISTORY_LENGTH:-4}"
-    exp_run_lcmorl "building_9d" "$seed" "$output_dir" "$budget" "$action_cost_coef"
+    export BECON_EVAL_PREFERENCE_SCHEME="${BECON_EVAL_PREFERENCE_SCHEME:-becon}"
+    export BECON_EVAL_PREFERENCES="${BECON_EVAL_PREFERENCES:-32}"
+    export BECON_HISTORY_LENGTH="${BECON_HISTORY_LENGTH:-4}"
+    exp_run_becon "building_9d" "$seed" "$output_dir" "$budget" "$action_cost_coef"
   )
 }
 
@@ -103,8 +103,8 @@ for seed in $SEEDS; do
   output_root="$RESULT_ROOT/Building-9d/seed${seed}"
   echo "=== [building] env=Building-9d seed=$seed output=$output_root ==="
 
-  if exp_alg_enabled "lcmorl"; then
-    run_lcmorl_building_9d "$seed" "$output_root/lcmorl" "$BUDGET" "$ACTION_COST_COEF"
+  if exp_alg_enabled "becon"; then
+    run_becon_building_9d "$seed" "$output_root/becon" "$BUDGET" "$ACTION_COST_COEF"
   fi
 
   if exp_alg_enabled "cola"; then

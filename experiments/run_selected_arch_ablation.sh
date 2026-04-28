@@ -46,8 +46,8 @@ for seed in $SEEDS; do
     for encoder in $BELIEF_ENCODERS; do
       output_dir="$RESULT_ROOT/$(exp_sanitize_name "$env_id")/seed${seed}/${encoder}/${BASE_VARIANT}"
       echo "=== [selected_arch_ablation] env=$env_id reward_dim=$reward_dim seed=$seed encoder=$encoder output=$output_dir ==="
-      export LCMORL_BELIEF_ENCODER="$encoder"
-      exp_run_lcmorl_variant "$BASE_VARIANT" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
+      export BECON_BELIEF_ENCODER="$encoder"
+      exp_run_becon_variant "$BASE_VARIANT" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
     done
   done
 done

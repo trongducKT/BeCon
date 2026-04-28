@@ -18,16 +18,16 @@ selected_sensitivity_run_one() {
   local value_tag="${value//./p}"
   local output_dir="$RESULT_ROOT/$SELECTED_SENSITIVITY_STUDY/$(exp_sanitize_name "$env_id")/seed${seed}/$value_tag"
 
-  unset LCMORL_HISTORY_LENGTH LCMORL_INTENT_MIX LCMORL_PREFERENCE_DRIFT
+  unset BECON_HISTORY_LENGTH BECON_INTENT_MIX BECON_PREFERENCE_DRIFT
   case "$SELECTED_SENSITIVITY_STUDY" in
     history_length)
-      export LCMORL_HISTORY_LENGTH="$value"
+      export BECON_HISTORY_LENGTH="$value"
       ;;
     intent_mix)
-      export LCMORL_INTENT_MIX="$value"
+      export BECON_INTENT_MIX="$value"
       ;;
     preference_drift)
-      export LCMORL_PREFERENCE_DRIFT="$value"
+      export BECON_PREFERENCE_DRIFT="$value"
       ;;
     *)
       echo "Unknown sensitivity study '$SELECTED_SENSITIVITY_STUDY'." >&2
@@ -36,7 +36,7 @@ selected_sensitivity_run_one() {
   esac
 
   echo "=== [selected_sensitivity] study=$SELECTED_SENSITIVITY_STUDY value=$value env=$env_id reward_dim=$reward_dim seed=$seed output=$output_dir ==="
-  exp_run_lcmorl_variant "belief_feasible" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
+  exp_run_becon_variant "belief_feasible" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
 }
 
 selected_sensitivity_main() {

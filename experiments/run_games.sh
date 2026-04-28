@@ -12,7 +12,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=lcmorl cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
 
 export PYTHONUNBUFFERED=1
 
@@ -56,7 +56,7 @@ PY
 
 exp_require_game_envs
 
-# display_name|reward_dim|lcmorl_env|cola_env|q_pensieve_env|cmorl_env
+# display_name|reward_dim|becon_env|cola_env|q_pensieve_env|cmorl_env
 SPECS=(
   "Minecart|3|Minecart-ContinuousProxy-v0|Minecart-ContinuousProxy-v0|Minecart-ContinuousProxy-v0|Minecart-ContinuousProxy-v0"
   "MO-SuperMarioBros|5|MO-SuperMarioBros-ContinuousProxy-v0|MO-SuperMarioBros-ContinuousProxy-v0|MO-SuperMarioBros-ContinuousProxy-v0|MO-SuperMarioBros-ContinuousProxy-v0"
@@ -67,18 +67,18 @@ mkdir -p "$RESULT_ROOT"
 
 for seed in $SEEDS; do
   for spec in "${SPECS[@]}"; do
-    IFS="|" read -r display_name reward_dim lcmorl_env cola_env qp_env cmorl_env <<< "$spec"
-    exp_is_selected "$display_name" "$lcmorl_env" "$cola_env" "$qp_env" "$cmorl_env" || continue
+    IFS="|" read -r display_name reward_dim becon_env cola_env qp_env cmorl_env <<< "$spec"
+    exp_is_selected "$display_name" "$becon_env" "$cola_env" "$qp_env" "$cmorl_env" || continue
 
     env_dir="$(exp_sanitize_name "$display_name")"
     output_root="$RESULT_ROOT/$env_dir/seed${seed}"
     echo "=== [games] env=$display_name reward_dim=$reward_dim seed=$seed output=$output_root ==="
 
-    if exp_alg_enabled "lcmorl"; then
-      if [[ "$lcmorl_env" != "-" ]]; then
-        exp_run_lcmorl "$lcmorl_env" "$seed" "$output_root/lcmorl" "$BUDGET" "$ACTION_COST_COEF"
+    if exp_alg_enabled "becon"; then
+      if [[ "$becon_env" != "-" ]]; then
+        exp_run_becon "$becon_env" "$seed" "$output_root/becon" "$BUDGET" "$ACTION_COST_COEF"
       else
-        exp_skip "games" "$display_name" "lcmorl" "LCMORL expects continuous-control style environments"
+        exp_skip "games" "$display_name" "becon" "BECON expects continuous-control style environments"
       fi
     fi
 

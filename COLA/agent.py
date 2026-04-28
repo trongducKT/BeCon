@@ -34,7 +34,7 @@ from comparison.common import (
     write_eval_result,
     write_test_config,
 )
-from LCMORL.metrics import compute_hv as shared_compute_hv
+from BECON.metrics import compute_hv as shared_compute_hv
 #PREF = [[0.9, 0.1], [0.8, 0.2], [0.7, 0.3], [0.6, 0.4], [0.5, 0.5], [0.4, 0.6], [0.3, 0.7], [0.2, 0.8],[0.1,0.9]]
 
 COLA_DIR = Path(__file__).resolve().parent

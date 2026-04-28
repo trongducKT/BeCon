@@ -3,7 +3,7 @@ set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
-: "${RESULT_ROOT:=${RESULTS_BASE}/ablation/lcmorl_arch}"
+: "${RESULT_ROOT:=${RESULTS_BASE}/ablation/becon_arch}"
 : "${SEEDS:=1}"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
@@ -53,15 +53,15 @@ run_architecture_ablation() {
     export EVAL_INTERVAL="$eval_interval"
     export SAVE_INTERVAL="$save_interval"
     export EVAL_EPISODES="$eval_episodes"
-    export LCMORL_BELIEF_ENCODER="$encoder"
+    export BECON_BELIEF_ENCODER="$encoder"
 
     if [[ "$group" == "building" ]]; then
-      export LCMORL_EVAL_PREFERENCE_SCHEME="${LCMORL_EVAL_PREFERENCE_SCHEME:-lcmorl}"
-      export LCMORL_EVAL_PREFERENCES="${LCMORL_EVAL_PREFERENCES:-32}"
-      export LCMORL_HISTORY_LENGTH="${LCMORL_HISTORY_LENGTH:-4}"
+      export BECON_EVAL_PREFERENCE_SCHEME="${BECON_EVAL_PREFERENCE_SCHEME:-becon}"
+      export BECON_EVAL_PREFERENCES="${BECON_EVAL_PREFERENCES:-32}"
+      export BECON_HISTORY_LENGTH="${BECON_HISTORY_LENGTH:-4}"
     fi
 
-    exp_run_lcmorl_variant "$BASE_VARIANT" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
+    exp_run_becon_variant "$BASE_VARIANT" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
   )
 }
 

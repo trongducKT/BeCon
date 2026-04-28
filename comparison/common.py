@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from LCMORL.metrics import cola_preference_grid, compute_ed, compute_hv, compute_ut, pareto_filter, preference_grid
+from BECON.metrics import cola_preference_grid, compute_ed, compute_hv, compute_ut, pareto_filter, preference_grid
 
 
 def _normalize_env_id(env_id: str | None) -> str:

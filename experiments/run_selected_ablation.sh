@@ -45,7 +45,7 @@ for seed in $SEEDS; do
     for variant in $VARIANTS; do
       output_dir="$RESULT_ROOT/$(exp_sanitize_name "$env_id")/seed${seed}/$variant"
       echo "=== [selected_ablation] env=$env_id reward_dim=$reward_dim seed=$seed variant=$variant output=$output_dir ==="
-      exp_run_lcmorl_variant "$variant" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
+      exp_run_becon_variant "$variant" "$env_id" "$seed" "$output_dir" "$BUDGET" "$ACTION_COST_COEF"
     done
   done
 done

@@ -8,7 +8,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=lcmorl cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
 
 exp_configure_device_args
 
@@ -72,7 +72,7 @@ run_cmorl_lunar() {
   )
 }
 
-# group|display_name|reward_dim|lcmorl_env|cola_env|q_pensieve_env|cmorl_env|total_steps|eval_interval|save_interval|eval_episodes
+# group|display_name|reward_dim|becon_env|cola_env|q_pensieve_env|cmorl_env|total_steps|eval_interval|save_interval|eval_episodes
 SPECS=(
   "locomotion|MO-HalfCheetah-2d|2|MO-HalfCheetah-2d|MO-HalfCheetah-2d|MO-HalfCheetah-2d|MO-HalfCheetah-2d|500000|50000|50000|3"
   "locomotion|MO-Walker2d-3d|3|MO-Walker2d-3d|MO-Walker2d-3d|MO-Walker2d-3d|MO-Walker2d-3d|500000|50000|50000|3"
@@ -86,8 +86,8 @@ require_classic_deps
 
 for seed in $SEEDS; do
   for spec in "${SPECS[@]}"; do
-    IFS="|" read -r group display_name reward_dim lcmorl_env cola_env qp_env cmorl_env total_steps eval_interval save_interval eval_episodes <<< "$spec"
-    exp_is_selected "$display_name" "$lcmorl_env" "$cola_env" "$qp_env" "$cmorl_env" || continue
+    IFS="|" read -r group display_name reward_dim becon_env cola_env qp_env cmorl_env total_steps eval_interval save_interval eval_episodes <<< "$spec"
+    exp_is_selected "$display_name" "$becon_env" "$cola_env" "$qp_env" "$cmorl_env" || continue
 
     export TOTAL_STEPS="$total_steps"
     export EVAL_INTERVAL="$eval_interval"
@@ -100,8 +100,8 @@ for seed in $SEEDS; do
     output_root="$RESULT_ROOT/$(exp_sanitize_name "$display_name")/seed${seed}"
     echo "=== [selected_benchmark] group=$group env=$display_name reward_dim=$reward_dim seed=$seed output=$output_root ==="
 
-    if exp_alg_enabled "lcmorl"; then
-      exp_run_lcmorl "$lcmorl_env" "$seed" "$output_root/lcmorl" "$BUDGET" "$ACTION_COST_COEF"
+    if exp_alg_enabled "becon"; then
+      exp_run_becon "$becon_env" "$seed" "$output_root/becon" "$BUDGET" "$ACTION_COST_COEF"
     fi
 
     if exp_alg_enabled "cola"; then

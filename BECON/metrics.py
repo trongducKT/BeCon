@@ -6,7 +6,7 @@ import numpy as np
 
 try:
     from .hypervolume import InnerHyperVolume
-except ImportError:  # pragma: no cover - allows `python LCMORL/main.py`
+except ImportError:  # pragma: no cover - allows `python BECON/main.py`
     from hypervolume import InnerHyperVolume
 
 

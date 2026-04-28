@@ -9,14 +9,14 @@ TOTAL_STEPS="${TOTAL_STEPS:-300000}"
 DEVICE="${DEVICE:-cuda:0}"
 CUDA_DEVICE="${CUDA_DEVICE:-0}"
 WANDB_MODE="${WANDB_MODE:-disabled}"
-LCMORL_EVAL_PREFERENCES="${LCMORL_EVAL_PREFERENCES:-201}"
+BECON_EVAL_PREFERENCES="${BECON_EVAL_PREFERENCES:-201}"
 EVAL_INTERVAL="${EVAL_INTERVAL:-50000}"
 SAVE_INTERVAL="${SAVE_INTERVAL:-50000}"
 EVAL_EPISODES="${EVAL_EPISODES:-3}"
 
 COLA_LOG_DIR="${COLA_LOG_DIR:-$ROOT_DIR/COLA/logs/${ENV_ID}/MOSAC_with_Ep_recorder-set0-buf0-seed${SEED}_freq1000}"
 COLA_RESULTS_DIR="${COLA_RESULTS_DIR:-$COLA_LOG_DIR/results}"
-LCMORL_OUTPUT_DIR="${LCMORL_OUTPUT_DIR:-$ROOT_DIR/LCMORL/results/compare_${ENV_ID}_seed${SEED}_steps${TOTAL_STEPS}}"
+BECON_OUTPUT_DIR="${BECON_OUTPUT_DIR:-$ROOT_DIR/BECON/results/compare_${ENV_ID}_seed${SEED}_steps${TOTAL_STEPS}}"
 
 if [[ "$DEVICE" == cpu* ]]; then
   COLA_DEVICE_ARGS=(--cpu)
@@ -26,8 +26,8 @@ fi
 
 echo "[compare] env=$ENV_ID seed=$SEED steps=$TOTAL_STEPS device=$DEVICE"
 echo "[note] Script nay so sanh cong bang theo cung env/seed/step budget/device."
-echo "[note] Cac thanh phan constraint rieng cua LCMORL duoc tat de baseline khong bi lech dieu kien."
-echo "[note] LCMORL eval_preferences=$LCMORL_EVAL_PREFERENCES de khop mat do test voi COLA tren bai toan 2 objective."
+echo "[note] Cac thanh phan constraint rieng cua BECON duoc tat de baseline khong bi lech dieu kien."
+echo "[note] BECON eval_preferences=$BECON_EVAL_PREFERENCES de khop mat do test voi COLA tren bai toan 2 objective."
 echo "[note] Ca hai ben cung eval/save moi $EVAL_INTERVAL step va dung $EVAL_EPISODES eval episodes."
 
 echo
@@ -58,15 +58,15 @@ echo "[1/2] Run COLA"
 )
 
 echo
-echo "[2/2] Run LCMORL"
+echo "[2/2] Run BECON"
 (
   cd "$ROOT_DIR"
-  WANDB_MODE="$WANDB_MODE" python -u -m LCMORL.main \
+  WANDB_MODE="$WANDB_MODE" python -u -m BECON.main \
     --env-id "$ENV_ID" \
     --seed "$SEED" \
     --total-steps "$TOTAL_STEPS" \
     --device "$DEVICE" \
-    --eval-preferences "$LCMORL_EVAL_PREFERENCES" \
+    --eval-preferences "$BECON_EVAL_PREFERENCES" \
     --eval-preference-scheme cola \
     --prioritized-replay \
     --use-pcgrad \
@@ -81,12 +81,12 @@ echo "[2/2] Run LCMORL"
     --eval-episodes "$EVAL_EPISODES" \
     --eval-interval "$EVAL_INTERVAL" \
     --save-interval "$SAVE_INTERVAL" \
-    --output-dir "$LCMORL_OUTPUT_DIR"
+    --output-dir "$BECON_OUTPUT_DIR"
 )
 
 echo
 echo "[done] COLA log dir: $COLA_LOG_DIR"
 echo "[done] COLA results dir: $COLA_RESULTS_DIR"
-echo "[done] LCMORL output dir: $LCMORL_OUTPUT_DIR"
-echo "[done] LCMORL logs dir: $LCMORL_OUTPUT_DIR/logs"
-echo "[done] LCMORL results dir: $LCMORL_OUTPUT_DIR/results"
+echo "[done] BECON output dir: $BECON_OUTPUT_DIR"
+echo "[done] BECON logs dir: $BECON_OUTPUT_DIR/logs"
+echo "[done] BECON results dir: $BECON_OUTPUT_DIR/results"

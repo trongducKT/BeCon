@@ -1,18 +1,18 @@
-# LCMORL: Belief-Conditioned Constrained MORL with Active Latent Intent Inference
+# BECON: Belief-Conditioned Constrained MORL with Active Latent Intent Inference
 
-`LCMORL` is an **online single-task** MORL learner for settings where the current preference vector is not a sufficient task descriptor. In drifting-preference environments, the agent must make decisions from three incomplete signals at once:
+`BECON` is an **online single-task** MORL learner for settings where the current preference vector is not a sufficient task descriptor. In drifting-preference environments, the agent must make decisions from three incomplete signals at once:
 
 - the instantaneous preference may be noisy or only locally informative
 - the user's persistent intent is latent and must be inferred from recent interaction history
 - the feasible region is shaped by a budget or safety constraint, so not every preferred trade-off is executable
 
-The central view behind `LCMORL` is therefore:
+The central view behind `BECON` is therefore:
 
 > In online constrained MORL, the core difficulty is belief formation over latent user intent before control.
 
-Instead of treating the observed preference as the full task, `LCMORL` now learns a short-horizon **belief state** over latent control context from interaction history and uses it to shape effective preference estimation, cost-aware value prediction, and budget-feasible policy optimization. The actor is additionally trained with an uncertainty-weighted probing bonus so that high-uncertainty belief states encourage actions that reduce latent intent ambiguity.
+Instead of treating the observed preference as the full task, `BECON` now learns a short-horizon **belief state** over latent control context from interaction history and uses it to shape effective preference estimation, cost-aware value prediction, and budget-feasible policy optimization. The actor is additionally trained with an uncertainty-weighted probing bonus so that high-uncertainty belief states encourage actions that reduce latent intent ambiguity.
 
-This repository keeps a standalone MuJoCo-style MORL codebase inside `LCMORL/`, including local environments and evaluation utilities, while extending the earlier scaffold with latent context inference, dynamic preference shifts, and feasibility-aware decision making.
+This repository keeps a standalone MuJoCo-style MORL codebase inside `BECON/`, including local environments and evaluation utilities, while extending the earlier scaffold with latent context inference, dynamic preference shifts, and feasibility-aware decision making.
 
 ## Problem
 
@@ -23,11 +23,11 @@ We consider online multi-objective reinforcement learning with:
 - budget or safety constraints that make parts of the preference space infeasible
 - partial observability over the user's persistent intent
 
-Under this setting, conditioning a policy only on the current preference can be insufficient. Two identical environment states with the same instantaneous preference may still require different actions if they arise from different recent preference trajectories or different feasible operating regimes. `LCMORL` addresses this by augmenting control with a latent belief inferred from short interaction history.
+Under this setting, conditioning a policy only on the current preference can be insufficient. Two identical environment states with the same instantaneous preference may still require different actions if they arise from different recent preference trajectories or different feasible operating regimes. `BECON` addresses this by augmenting control with a latent belief inferred from short interaction history.
 
 ## Method
 
-`LCMORL` combines three ideas into one online learning pipeline:
+`BECON` combines three ideas into one online learning pipeline:
 
 1. `Belief-conditioned context inference`
 The model encodes recent transition history into a posterior belief over latent context rather than a single point estimate. The belief state captures both an inferred latent intent sample and its uncertainty, which is critical when history is short or preference drift is ambiguous.
@@ -58,8 +58,8 @@ The current implementation is closest to:
 
 Short names you can use in notes or slides:
 
-- `LCMORL`
-- `Belief-LCMORL`
+- `BECON`
+- `Belief-BECON`
 - `BC-Active-MORL`
 
 ## Narrative-Aligned Components
@@ -111,7 +111,7 @@ If you want the code structure to match the narrative more closely, the most use
 From the workspace root:
 
 ```bash
-python -m LCMORL.main \
+python -m BECON.main \
   --env-id MO-Ant-2d \
   --cuda \
   --cuda-device 0 \
@@ -137,7 +137,7 @@ python -m LCMORL.main \
   --preference-drift 0.2
 ```
 
-You can also run from inside `LCMORL/`:
+You can also run from inside `BECON/`:
 
 ```bash
 python main.py --env_id MO-Ant-2d --cuda --cuda-device 0
@@ -148,8 +148,8 @@ python main.py --env_id MO-Ant-2d --cuda --cuda-device 0
 Use the bundled launcher for paper-style ablations:
 
 ```bash
-bash experiments/run_lcmorl_ablation.sh core
-bash experiments/run_lcmorl_ablation.sh stabilizers
+bash experiments/run_becon_ablation.sh core
+bash experiments/run_becon_ablation.sh stabilizers
 ```
 
 The `core` suite targets the main novelty claims:
@@ -175,19 +175,19 @@ ENV_IDS="MO-Ant-2d MO-Ant-4d" \
 SEEDS="1 2 3" \
 TOTAL_STEPS=200000 \
 DEVICE=cuda:0 \
-bash experiments/run_lcmorl_ablation.sh core
+bash experiments/run_becon_ablation.sh core
 ```
 
 For constrained ablations of the budget-aware component:
 
 ```bash
-BUDGET=0.05 ACTION_COST_COEF=0.05 DEVICE=cuda:0 bash experiments/run_lcmorl_ablation.sh no_feasibility
+BUDGET=0.05 ACTION_COST_COEF=0.05 DEVICE=cuda:0 bash experiments/run_becon_ablation.sh no_feasibility
 ```
 
 Summarize all finished runs into CSV / Markdown:
 
 ```bash
-python experiments/summarize_lcmorl_ablation.py --root ./comparison_runs/ablation/lcmorl
+python experiments/summarize_becon_ablation.py --root ./comparison_runs/ablation/becon
 ```
 
 ## Evaluation Outputs
@@ -210,7 +210,7 @@ The file also stores raw preference-grid returns and mean costs for later analys
 
 This workspace now includes a standardized comparison path for:
 
-- `LCMORL`
+- `BECON`
 - `COLA`
 - `Q-Pensieve`
 - `C-MORL`
@@ -242,7 +242,7 @@ The standardized comparison uses one shared constrained metric across methods:
 This choice is deliberate:
 
 - it is available for all four codebases without changing their native environment reward definitions
-- it allows `LCMORL` to optimize an explicit constraint through its budget-aware training path
+- it allows `BECON` to optimize an explicit constraint through its budget-aware training path
 - it allows `COLA`, `Q-Pensieve`, and `C-MORL` to be evaluated under the same safety budget even if they are not intrinsically constrained methods
 
 In the constrained scenario, all methods are evaluated under the same:
@@ -256,7 +256,7 @@ In the constrained scenario, all methods are evaluated under the same:
 
 The compare scripts use equivalent 2-objective Ant tasks for each codebase:
 
-- `LCMORL`: `MO-Ant-2d`
+- `BECON`: `MO-Ant-2d`
 - `COLA`: `MO-Ant-2d`
 - `Q-Pensieve`: `MO_ant-v0`
 - `C-MORL`: `mo-ant-2d-v4`

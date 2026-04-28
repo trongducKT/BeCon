@@ -8,10 +8,10 @@ This directory now contains grouped benchmark runners instead of the old
 - `run_locomotion.sh`
   Runs the MuJoCo-style locomotion suite.
   Shared paper benchmarks keep the 4-way comparison:
-  `lcmorl`, `cola`, `q_pensieve`, `cmorl`.
+  `becon`, `cola`, `q_pensieve`, `cmorl`.
   The default paper preset is now aligned with the belief story:
   drifting preferences, a non-zero budget / action-cost constraint, and a
-  minimal belief-centric LCMORL launch configuration.
+  minimal belief-centric BECON launch configuration.
   The current 4-way preset also includes `MO-Walker2d-3d`,
   `MO-Swimmer-2d`, and `MO-Humanoid-2d`.
 
@@ -20,7 +20,7 @@ This directory now contains grouped benchmark runners instead of the old
   Lander registrations:
   `MO-LunarLander-4d` and `MO-LunarLander-5d`.
   The script iterates the full algorithm set:
-  `lcmorl`, `cola`, `q_pensieve`, `cmorl`.
+  `becon`, `cola`, `q_pensieve`, `cmorl`.
   This runner requires the `Box2D` Python package because the shared classic
   environments are derived from the Q-Pensieve Lunar Lander benchmarks.
 
@@ -38,14 +38,14 @@ This directory now contains grouped benchmark runners instead of the old
   This runner requires the `pvlib` Python package because the building
   benchmark is derived from the C-MORL building energy environment.
 
-- `run_ablation.sh`
-  Runs LCMORL ablations over the main locomotion paper suite.
+- `run_becon_ablation.sh`
+  Runs BECON ablations over the main locomotion paper suite.
   The default ablations now target the core paper hypothesis:
   `belief_feasible`, `observed_only`, `no_history_belief`,
   and `no_feasibility`.
 
 - `run_arch_ablation.sh`
-  Runs belief-encoder architecture ablations for `LCMORL` across the selected
+  Runs belief-encoder architecture ablations for `BECON` across the selected
   benchmark suites. The default encoder set is:
   `gru`, `mlp`, `tcn`, `transformer`.
   The runner is scoped to the main `belief_feasible` configuration and can be
@@ -57,7 +57,7 @@ This directory now contains grouped benchmark runners instead of the old
   `MO-HalfCheetah-2d`, `MO-Walker2d-3d`, `MO-LunarLander-4d`, `MO-Ant-5d`.
 
 - `run_selected_ablation.sh`
-  Runs the core LCMORL ablations only on:
+  Runs the core BECON ablations only on:
   `MO-HalfCheetah-2d`, `MO-Walker2d-3d`, `MO-LunarLander-4d`, `MO-Ant-5d`.
 
 - `run_selected_arch_ablation.sh`
@@ -113,8 +113,8 @@ Default output roots:
 - `comparison_runs/classic`
 - `comparison_runs/games`
 - `comparison_runs/building`
-- `comparison_runs/ablation/lcmorl`
-- `comparison_runs/ablation/lcmorl_arch`
+- `comparison_runs/ablation/becon`
+- `comparison_runs/ablation/becon_arch`
 - `comparison_runs/selected_benchmark`
 - `comparison_runs/selected_ablation`
 - `comparison_runs/selected_arch_ablation`
@@ -131,7 +131,7 @@ bash experiments/run_locomotion.sh
 Run only two algorithms on three seeds:
 
 ```bash
-ALGORITHMS="lcmorl cola" SEEDS="1 2 3" bash experiments/run_locomotion.sh
+ALGORITHMS="becon cola" SEEDS="1 2 3" bash experiments/run_locomotion.sh
 ```
 
 Run only one environment:
@@ -155,7 +155,7 @@ RUN_GROUPS="locomotion ablation" bash experiments/run_all.sh
 Run the default core belief ablations:
 
 ```bash
-bash experiments/run_ablation.sh
+bash experiments/run_becon_ablation.sh
 ```
 
 Run the encoder ablation across all grouped suites:
@@ -221,7 +221,7 @@ bash experiments/run_selected_sensitivity_preference_drift.sh
 Include the support-stability ablation as well:
 
 ```bash
-VARIANTS="belief_feasible observed_only no_history_belief no_feasibility static_value_support" bash experiments/run_ablation.sh
+VARIANTS="belief_feasible observed_only no_history_belief no_feasibility static_value_support" bash experiments/run_becon_ablation.sh
 ```
 
 ## Notes
@@ -231,7 +231,7 @@ VARIANTS="belief_feasible observed_only no_history_belief no_feasibility static_
 - `run_building.sh` depends on the additional building environment requirements
   used by `C-MORL`, such as `pvlib`.
 - `run_classic.sh` depends on `Box2D`.
-- The LCMORL experiment helpers intentionally disable auxiliary pieces such as
+- The BECON experiment helpers intentionally disable auxiliary pieces such as
   active querying, intent transition loss, contrastive loss, and curriculum by
   default so the paper preset stays centered on the history-conditioned belief
   and feasibility story.
