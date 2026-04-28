@@ -1,0 +1,11 @@
+--extra-index-url https://download.pytorch.org/whl/cu128
+numpy<2
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+torchaudio==2.10.0+cu128
+gymnasium==0.29.1
+mujoco==2.3.3
+tensorboard
+wandb
+git+https://github.com/ku2482/rltorch
+git+https://github.com/fossasia/visdom

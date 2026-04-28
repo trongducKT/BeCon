@@ -1,0 +1,111 @@
+name: morl
+
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.10
+  - pip
+  - setuptools
+  - wheel
+
+  # Core scientific stack
+  - numpy=1.26.*
+  - scipy=1.11.*
+  - matplotlib=3.8.*
+  - cython
+  - cffi
+  - networkx
+  - pillow
+  - requests
+  - tqdm
+
+  # Optional common runtime libs
+  - glfw
+  - imageio
+  - ffmpeg
+
+  - pip:
+      # Use official cu128 wheels so Blackwell GPUs (e.g. RTX 50-series, sm_120)
+      # can execute CUDA kernels with this environment.
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.10.0+cu128
+      - torchvision==0.25.0+cu128
+      - torchaudio==2.10.0+cu128
+
+      # RL / environments
+      - gymnasium==0.29.1
+
+      # MuJoCo 2.3.3 keeps compatibility with legacy XML assets using `coordinate="global"`
+      - mujoco==2.3.3
+
+      # Logging / experiment tools
+      - tensorboard==2.17.1
+      - wandb==0.18.7
+      - visdom==0.2.4
+
+      # Utilities
+      - about-time==4.2.1
+      - alive-progress==3.1.5
+      - appdirs==1.4.4
+      - autograd==1.6.2
+      - cachetools==5.5.0
+      - charset-normalizer==3.4.1
+      - click==8.1.8
+      - cloudpickle==2.2.1
+      - cma==3.2.2
+      - deprecated==1.2.15
+      - dill==0.3.8
+      - docker-pycreds==0.4.0
+      - fasteners==0.19
+      - fonttools==4.56.0
+      - future==1.0.0
+      - gitdb==4.0.12
+      - gitpython==3.1.44
+      - google-auth==2.38.0
+      - google-auth-oauthlib==1.2.1
+      - grapheme==0.6.0
+      - grpcio==1.70.0
+      - idna==3.10
+      - importlib-metadata==8.5.0
+      - jsonpatch==1.33
+      - jsonpointer==3.0.0
+      - kiwisolver==1.4.7
+      - markdown==3.7
+      - markupsafe==2.1.5
+      - oauthlib==3.2.2
+      - opencv-python==4.10.0.84
+      - packaging==24.2
+      - platformdirs==4.3.6
+      - protobuf==4.25.6
+      - psutil==7.0.0
+      - pyasn1==0.6.1
+      - pyasn1-modules==0.4.1
+      - pycparser==2.22
+      - pygame==2.6.1
+      - pyparsing==3.2.1
+      - python-dateutil==2.9.0.post0
+      - pyyaml==6.0.2
+      - requests-oauthlib==2.0.0
+      - rsa==4.9
+      - sentry-sdk==2.22.0
+      - setproctitle==1.3.5
+      - six==1.17.0
+      - smmap==5.0.2
+      - tensorboard-data-server==0.7.2
+      - tornado==6.4.2
+      - typing-extensions==4.12.2
+      - urllib3==2.2.3
+      - websocket-client==1.8.0
+      - werkzeug==3.0.6
+      - wrapt==1.17.2
+      - zipp==3.20.2
+
+      # Giữ lại nếu project của bạn thực sự cần
+      - pymoo==0.6.0
+
+      # Chỉ giữ nếu import trong code thực sự tồn tại trên PyPI và đang dùng
+      # - rltorch

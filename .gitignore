@@ -1,0 +1,31 @@
+# Experiment outputs
+/comparison_runs/
+/main_result/
+/main_results/
+/wandb/
+
+# Model/checkpoint artifacts
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# LCMORL outputs
+/LCMORL/results/
+/LCMORL/wandb/
+
+# COLA outputs
+/COLA/logs/
+/COLA/wandb/
+
+# Q-Pensieve outputs
+/Q-Pensieve/logs/
+/Q-Pensieve/wandb/
+
+# C-MORL outputs
+/C-MORL/results/
+/C-MORL/wandb/

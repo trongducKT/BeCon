@@ -1,0 +1,662 @@
+Experimental Scenarios for LCMORL and Baseline Comparison
+
+This document defines a detailed experimental plan for the current MORL
+workspace. The scenarios below are designed to be directly aligned with the
+available scripts under /home/admin_wsl/morl/experiments and the current
+standardized result format used across LCMORL, COLA, Q-Pensieve, and C-MORL.
+
+========================================================================
+1. Experimental Goals
+========================================================================
+
+The experiments should answer the following questions:
+
+1. Does LCMORL outperform existing MORL baselines on the shared benchmark?
+2. Does LCMORL remain strong when feasibility constraints are introduced?
+3. Which components of LCMORL are necessary for the final performance?
+4. Is latent intent inference the true source of improvement over COLA?
+5. Is the method robust to preference drift and budget variation?
+6. Are the comparisons fair in terms of environment, objective semantics,
+   step budget, evaluation protocol, and result export format?
+
+
+========================================================================
+2. Shared Protocol
+========================================================================
+
+2.1 Main environments
+
+Primary benchmark suite:
+
+- MO-HalfCheetah-2d
+- MO-Hopper-2d
+- MO-Ant-2d
+- MO-Hopper-3d
+- MO-Ant-3d
+- MO-Ant-4d
+- MO-HalfCheetah-5d
+- MO-Hopper-5d
+- MO-Ant-5d
+
+The main benchmark now spans 2D, 3D, 4D, and 5D locomotion objectives.
+All core comparison scripts should iterate over the full suite by default.
+
+
+2.2 Training budget
+
+Use the following default training budget for all full comparisons:
+
+- total steps: 500000
+- evaluation interval: 50000 for the standardized comparison
+- save interval: 100000 for normal and constrained comparison
+- evaluation episodes: 3
+
+2.3 Preference evaluation
+
+Use the COLA-style preference grid matching objective dimensionality:
+
+- 2 objectives: step size 0.005
+- 3 objectives: step size 0.05
+- 4 objectives: step size 0.1
+- 5 objectives: step size 0.2
+
+The final reporting should be based on the exported JSON files, not only on
+training logs.
+
+
+2.4 Main metrics
+
+For every method and every checkpoint, collect:
+
+- hv
+- ut
+- ed
+- front_size
+- mean_cost
+- violation_rate
+- feasible_hv
+- feasible_ut
+- feasible_front_size
+
+Interpretation:
+
+- hv: Pareto hypervolume, main quality metric
+- ut: expected utility over the evaluation preference grid
+- ed: front spread / diversity indicator
+- front_size: number of Pareto-efficient points in the exported set
+- mean_cost: average cost across evaluated preferences
+- violation_rate: fraction of evaluated preferences violating the budget
+- feasible_hv and feasible_ut: quality metrics restricted to feasible points
+
+
+2.5 Recommended seeds
+
+For paper-quality reporting, use at least 5 seeds:
+
+- 1
+- 2
+- 3
+- 4
+- 5
+
+If computational budget is limited, run seed 1 first as a smoke baseline,
+then expand to 3 seeds, then to 5 seeds for the final table. The main
+comparison scripts should still default to all 5 seeds.
+
+
+2.6 Statistical reporting
+
+For each experiment scenario, report:
+
+- mean +- std over seeds for final checkpoint metrics
+- best checkpoint metric per run only as a supplementary analysis
+- learning curves over training steps
+- optional significance test:
+  Wilcoxon signed-rank or paired t-test on final hv and ut
+
+
+========================================================================
+3. Fairness Checklist
+========================================================================
+
+Before claiming comparison results, verify all of the following:
+
+1. All methods are evaluated on the same task semantics.
+2. All methods are exported to the same JSON schema.
+3. The same evaluation preference grid is used.
+4. The same total step budget is used.
+5. The same budget and action-cost coefficient are used in constrained runs.
+6. The same number of evaluation episodes is used.
+7. C-MORL uses the corrected export path that yields 201 evaluated
+   preferences when required for direct comparison.
+8. Q-Pensieve uses the corrected benchmark-compatible environment
+   configuration rather than the original incompatible objective definition.
+
+========================================================================
+4. Scenario A: Smoke Tests and Pipeline Validation
+========================================================================
+
+Purpose:
+
+- confirm each algorithm can run end-to-end
+- confirm result files are written correctly
+- catch environment mismatch or export-format bugs before long runs
+
+Algorithms and commands:
+
+1. LCMORL
+   Use a short run from the main module with reduced total steps.
+
+2. Q-Pensieve
+   Command:
+   ./experiments/run_q_pensieve_test.sh
+
+3. C-MORL
+   Command:
+   ./experiments/run_cmorl_test.sh
+
+Success criteria:
+
+- training starts and reaches at least one evaluation checkpoint
+- eval_step_*.json is generated
+- test_config.json is generated
+- metrics contain hv, ut, ed, front_size, mean_cost, violation_rate,
+  feasible_hv, feasible_ut, feasible_front_size
+- returns and preferences are aligned with the expected evaluation protocol
+
+Deliverable:
+
+- one short validation note per algorithm
+- one checked JSON file per algorithm
+
+
+========================================================================
+5. Scenario B: Main Benchmark, Unconstrained
+========================================================================
+
+Purpose:
+
+- establish the core result that LCMORL is competitive or superior on the
+  shared MORL task
+
+Script:
+
+- /home/admin_wsl/morl/experiments/run_compare_normal.sh
+
+Default setting:
+
+- total steps: 500000
+- budget: 0.0
+- action_cost_coef: 0.0
+- eval interval: 50000
+- save interval: 100000
+- evaluation episodes: 3
+- result root: ./comparison_runs/normal
+
+Algorithms:
+
+- LCMORL
+- COLA
+- Q-Pensieve
+- C-MORL
+
+Recommended execution:
+
+./experiments/run_compare_normal.sh
+
+This runs the default paper suite of 9 environments and 5 seeds per
+algorithm, storing outputs under environment-specific and seed-specific
+subdirectories.
+
+Primary tables:
+
+1. Final checkpoint comparison table
+   Columns:
+   method, hv, ut, ed, front_size
+
+2. Learning curve table or figure
+   Plot:
+   hv vs steps and ut vs steps
+
+3. Seed-aggregated table
+   Mean +- std of final hv and ut
+
+Main claim supported:
+
+- LCMORL improves Pareto quality in the standard setting
+
+
+========================================================================
+6. Scenario C: Main Benchmark, Constrained
+========================================================================
+
+Purpose:
+
+- test whether LCMORL retains utility while respecting a budget constraint
+- compare unconstrained baselines under the same constrained evaluation
+
+Script:
+
+- /home/admin_wsl/morl/experiments/run_compare_constrained.sh
+
+Default setting:
+
+- total steps: 500000
+- budget: 0.10
+- action_cost_coef: 0.10
+- eval interval: 50000
+- save interval: 100000
+- evaluation episodes: 3
+- result root: ./comparison_runs/constrained
+
+Algorithms:
+
+- LCMORL
+- COLA
+- Q-Pensieve
+- C-MORL
+
+Recommended execution:
+
+SEED=1 ./experiments/run_compare_constrained.sh
+
+Seed sweep:
+
+for seed in 1 2 3 4 5; do
+  SEED=$seed RESULT_ROOT=./comparison_runs/constrained_seed${seed} \
+  ./experiments/run_compare_constrained.sh
+done
+
+Primary metrics:
+
+- feasible_hv
+- feasible_ut
+- violation_rate
+- mean_cost
+
+Secondary metrics:
+
+- hv
+- ut
+
+Main claim supported:
+
+- LCMORL is not only utility-seeking but feasibility-aware
+
+Critical reporting note:
+
+Make it explicit that LCMORL is the only method among the current four that
+uses an internal budget-aware optimization path. The other baselines are
+compared under a shared constrained evaluation protocol rather than full
+native constrained training.
+
+
+========================================================================
+7. Scenario D: Constraint Sweep
+========================================================================
+
+Purpose:
+
+- test whether the constrained benchmark is meaningful
+- show performance under weak, medium, and strong budget limits
+
+Budgets to sweep:
+
+- 0.02
+- 0.05
+- 0.10
+
+Action cost coefficients to match:
+
+- 0.02
+- 0.05
+- 0.10
+
+Recommended command pattern:
+
+for b in 0.02 0.05 0.10; do
+  SEED=1 BUDGET=$b ACTION_COST_COEF=$b \
+  RESULT_ROOT=./comparison_runs/constrained_b${b} \
+  ./experiments/run_compare_constrained.sh
+done
+
+Main figures:
+
+- feasible_hv vs budget
+- violation_rate vs budget
+- mean_cost vs budget
+
+Main claim supported:
+
+- the chosen constrained setting is not arbitrary
+- LCMORL degrades gracefully under stricter budgets
+
+
+========================================================================
+8. Scenario E: LCMORL Ablation Study
+========================================================================
+
+Purpose:
+
+- identify which components are responsible for the gains
+- support the novelty claim relative to COLA
+
+Script:
+
+- /home/admin_wsl/morl/experiments/run_lcmorl_ablation.sh
+
+Available ablation modes:
+
+- full
+- no_intent
+- no_active_query
+- no_belief_kl
+- no_intent_transition
+- no_pcgrad
+- no_per
+- static_pref
+- drift_pref
+
+Recommended execution:
+
+./experiments/run_lcmorl_ablation.sh all
+
+Then expand to multiple seeds:
+
+for seed in 1 2 3 4 5; do
+  for mode in full no_intent no_active_query no_belief_kl \
+              no_intent_transition no_pcgrad no_per drift_pref; do
+    SEED=$seed ./experiments/run_lcmorl_ablation.sh $mode
+  done
+done
+
+Interpretation groups:
+
+Core novelty components:
+
+- full
+- no_intent
+- no_belief_kl
+- no_intent_transition
+- drift_pref
+
+Optimization stabilizers:
+
+- no_pcgrad
+- no_per
+
+Exploration / active inference:
+
+- no_active_query
+
+Primary tables:
+
+1. Final ablation table
+   Columns:
+   variant, hv, ut, ed, front_size, delta_hv_vs_full, delta_ut_vs_full
+
+2. Learning curves for the most important ablations
+   Plot:
+   full, no_intent, no_belief_kl, no_active_query, no_pcgrad
+
+Main claim supported:
+
+- latent intent is the key contributor
+- belief regularization and dynamic context modeling explain additional gains
+- optimization tricks are secondary
+
+
+========================================================================
+9. Scenario F: Preference Drift Robustness
+========================================================================
+
+Purpose:
+
+- show that LCMORL is designed for settings where the current preference is
+  incomplete or drifting
+
+Relevant ablation modes:
+
+- static_pref
+- drift_pref
+- full
+
+Recommended protocol:
+
+1. run full under episode preference mode
+2. run drift_pref under drifting preference mode
+3. compare learning curves and final hv/ut
+
+Optional stronger protocol:
+
+- expose baselines to a preference drift setting only at evaluation time
+- test whether intent-conditioned control remains more stable
+
+Suggested figures:
+
+- hv vs steps under static and drift settings
+- ut vs steps under static and drift settings
+- preference_shift and adaptive_mix diagnostic curves for LCMORL
+
+Main claim supported:
+
+- LCMORL benefits from latent belief when preferences are not stationary
+
+
+========================================================================
+10. Scenario G: Cross-Seed Stability
+========================================================================
+
+Purpose:
+
+- determine whether observed improvements are robust or just seed-specific
+
+Methods to include:
+
+- LCMORL
+- COLA
+- Q-Pensieve
+- C-MORL
+- main LCMORL ablations only:
+  full, no_intent, no_belief_kl, no_active_query
+
+Recommended outputs:
+
+- box plots or violin plots over final hv and ut
+- coefficient of variation for hv and ut
+- mean +- std tables
+
+Main claim supported:
+
+- LCMORL has reliable gains rather than lucky single-seed performance
+
+
+========================================================================
+11. Scenario H: Sample Efficiency
+========================================================================
+
+Purpose:
+
+- compare how quickly methods improve, not only where they end
+
+Protocol:
+
+- use all checkpoints written during training
+- compute AUC for hv and ut over the first 500000 steps
+
+Recommended plots:
+
+- hv learning curve with shaded std across seeds
+- ut learning curve with shaded std across seeds
+
+Summary statistics:
+
+- AUC-hv
+- AUC-ut
+- final-hv
+- final-ut
+
+Main claim supported:
+
+- LCMORL learns efficiently, not only asymptotically
+
+
+========================================================================
+12. Scenario I: Diagnostics for LCMORL Internals
+========================================================================
+
+Purpose:
+
+- provide evidence that the method works for the intended reasons
+
+Useful internal diagnostics from training:
+
+- belief_uncertainty
+- adaptive_mix
+- intent_preference_shift
+- intent_budget_shift
+- actor_probe
+- probing_bonus
+- predicted_cost
+- lagrange
+
+Recommended figures:
+
+1. belief_uncertainty vs training steps
+2. adaptive_mix vs training steps
+3. actor_probe vs training steps
+4. predicted_cost and lagrange vs training steps in constrained runs
+
+Main claim supported:
+
+- the latent intent and active-query modules are actually active
+- the budget-aware branch is not a dummy component
+
+
+========================================================================
+14. Scenario K: Failure Cases and Sanity Checks
+========================================================================
+
+Purpose:
+
+- prevent misleading comparisons
+
+Sanity checks to run before final reporting:
+
+1. Environment name mismatch check
+   Verify that each method is evaluated on the same underlying task.
+
+2. Reward semantics check
+   Confirm that each baseline uses the 2D reward vector, not an unrelated
+   forward-vs-control objective.
+
+3. JSON export check
+   Confirm presence of:
+   metrics, test_config, preferences, returns, mean_costs.
+
+4. Preference count check
+   Confirm:
+   len(preferences) = 201
+   len(returns) = 201 when the method is evaluated on the shared grid
+
+5. Constrained metric check
+   Confirm:
+   mean_cost, violation_rate, feasible_hv, feasible_ut,
+   feasible_front_size
+
+6. Budget check
+   Confirm test_config.budget matches the intended scenario.
+
+7. Discounting check
+   Confirm evaluation uses undiscounted episodic returns for fair comparison.
+
+
+========================================================================
+15. Recommended Final Paper Structure
+========================================================================
+
+A clean -style empirical section can be organized as follows:
+
+1. Experimental setup
+   Environment, baselines, budgets, metrics, hardware, seeds.
+
+2. Main unconstrained comparison
+   Scenario B.
+
+3. Constrained comparison
+   Scenario C plus optionally Scenario D.
+
+4. Ablation study
+   Scenario E.
+
+5. Preference-drift robustness
+   Scenario F.
+
+6. Additional diagnostics
+   Scenario H and Scenario J.
+
+
+========================================================================
+16. Minimal Publishable Set
+========================================================================
+
+If compute is limited, the minimum strong package is:
+
+1. Main benchmark normal, 5 seeds
+2. Main benchmark constrained, 5 seeds
+3. Ablation:
+   full, no_intent, no_belief_kl, no_active_query, no_pcgrad
+4. Learning curves for hv and ut
+5. One diagnostic figure for belief_uncertainty or adaptive_mix
+
+This set is usually sufficient to support:
+
+- method effectiveness
+- constrained effectiveness
+- novelty justification
+- ablation evidence
+- mechanism-level support
+
+
+========================================================================
+17. Command Summary
+========================================================================
+
+Main unconstrained benchmark:
+
+./experiments/run_compare_normal.sh
+
+Main constrained benchmark:
+
+./experiments/run_compare_constrained.sh
+
+LCMORL ablation:
+
+./experiments/run_lcmorl_ablation.sh all
+
+Q-Pensieve smoke test:
+
+./experiments/run_q_pensieve_test.sh
+
+C-MORL smoke test:
+
+./experiments/run_cmorl_test.sh
+
+========================================================================
+18. Final Recommendation
+========================================================================
+
+For the strongest final story, prioritize the following interpretation:
+
+1. LCMORL vs baselines on the shared unconstrained benchmark
+2. LCMORL vs baselines on the shared constrained benchmark
+3. Intent-centered ablation proving that latent belief and context fusion
+   matter
+4. Preference drift analysis showing why the method is needed beyond COLA
+
+The central paper narrative should not be "many tricks improve performance."
+It should be:
+
+"When instantaneous preference is insufficient, belief-conditioned latent
+intent inference improves multi-objective control, and this benefit persists
+under feasibility constraints."
