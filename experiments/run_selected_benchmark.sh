@@ -8,7 +8,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl gpi_ls}"
 
 exp_configure_device_args
 
@@ -110,6 +110,10 @@ for seed in $SEEDS; do
 
     if exp_alg_enabled "q_pensieve"; then
       exp_run_qpensieve "$qp_env" "$seed" "$output_root/q_pensieve" "$BUDGET" "$ACTION_COST_COEF"
+    fi
+
+    if exp_alg_enabled "gpi_ls"; then
+      exp_run_gpils "$becon_env" "$reward_dim" "$seed" "$output_root/gpi_ls" "$BUDGET" "$ACTION_COST_COEF"
     fi
 
     if exp_alg_enabled "cmorl"; then

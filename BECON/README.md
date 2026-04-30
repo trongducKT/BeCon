@@ -143,6 +143,13 @@ You can also run from inside `BECON/`:
 python main.py --env_id MO-Ant-2d --cuda --cuda-device 0
 ```
 
+Interactive runs show a `tqdm` progress bar with percentage, completed
+environment steps, speed, and ETA. Disable it when you want plain logs:
+
+```bash
+python -m BECON.main --env-id MO-Ant-2d --no-progress
+```
+
 ## Ablation Runs
 
 Use the bundled launcher for paper-style ablations:
@@ -189,6 +196,35 @@ Summarize all finished runs into CSV / Markdown:
 ```bash
 python experiments/summarize_becon_ablation.py --root ./comparison_runs/ablation/becon
 ```
+
+## Hidden Intent Stress Test
+
+To test whether the belief module recovers latent intent when observed signals
+are unreliable, run:
+
+```bash
+bash experiments/run_hidden_intent_inference.sh
+```
+
+The runner uses three datasets by default:
+
+- `MO-HalfCheetah-2d`
+- `MO-Ant-4d`
+- `MO-HalfCheetah-5d`
+
+It keeps a clean hidden preference and hidden budget internally, but passes a
+noisy observed preference and delayed observed budget to the policy:
+
+```bash
+BECON_PREFERENCE_OBSERVATION_NOISE=0.15 \
+BECON_BUDGET_OBSERVATION_DELAY=20 \
+bash experiments/run_hidden_intent_inference.sh
+```
+
+The summary table reports whether `belief_feasible` reduces
+`story_full_fused_pref_l1` and `story_full_fused_budget_mae` relative to the
+observed-signal error, and whether it improves `story_history_gain` over
+`observed_only` / `no_history_belief`.
 
 ## Evaluation Outputs
 

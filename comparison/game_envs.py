@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-import os
 import sys
 from typing import Callable
 import warnings
+import os
+import importlib
 
 import numpy as np
 
@@ -43,16 +44,61 @@ def _uses_new_gym_api() -> bool:
 USE_NEW_GYM_API = _uses_new_gym_api()
 
 
+def _is_repo_local_mo_gymnasium(module) -> bool:
+    module_file = getattr(module, "__file__", None)
+    if module_file is None:
+        return False
+    try:
+        return (ROOT_DIR / "C-MORL").resolve() in Path(module_file).resolve().parents
+    except OSError:  # pragma: no cover - defensive for unusual import loaders
+        return False
+
+
 def _import_mo_gymnasium():
+    """Import the external MO-Gymnasium package, not the local C-MORL shim.
+
+    C-MORL ships a compatibility package named ``mo_gymnasium``.  If that shim is
+    already imported, using it here would recursively call back into these proxy
+    envs and fail for standard ids such as ``minecart-v0``.  The discrete proxy
+    envs should be backed by the real benchmark implementations when available.
+    """
     try:
         import mo_gymnasium as mo_gym  # type: ignore
-        return mo_gym
+        if not _is_repo_local_mo_gymnasium(mo_gym):
+            return mo_gym
     except ModuleNotFoundError:
-        local_pkg_root = ROOT_DIR / "C-MORL"
+        mo_gym = None
+
+    local_pkg_root = (ROOT_DIR / "C-MORL").resolve()
+    removed_modules = {}
+    for name, module in list(sys.modules.items()):
+        if name == "mo_gymnasium" or name.startswith("mo_gymnasium."):
+            if _is_repo_local_mo_gymnasium(module):
+                removed_modules[name] = module
+                sys.modules.pop(name, None)
+    original_path = list(sys.path)
+    sys.path = [
+        path_entry
+        for path_entry in sys.path
+        if not _same_path(path_entry, local_pkg_root)
+    ]
+    try:
+        return importlib.import_module("mo_gymnasium")
+    except ModuleNotFoundError:
+        sys.modules.update(removed_modules)
         if str(local_pkg_root) not in sys.path:
             sys.path.insert(0, str(local_pkg_root))
         import mo_gymnasium as mo_gym  # type: ignore
         return mo_gym
+    finally:
+        sys.path = original_path
+
+
+def _same_path(path_entry: str, target: Path) -> bool:
+    try:
+        return Path(path_entry).resolve() == target
+    except OSError:  # pragma: no cover - defensive for non-filesystem path hooks
+        return False
 
 
 def _proxy_episode_limit(max_episode_steps: int | None, env_limit: int | None) -> int:
@@ -80,6 +126,12 @@ def _downsample_mario_obs(observation: np.ndarray) -> np.ndarray:
     return downsampled.astype(np.float32).reshape(-1)
 
 
+def _to_new_step(observation: np.ndarray, reward: np.ndarray, terminated: bool, truncated: bool, info: dict):
+    if USE_NEW_GYM_API:
+        return observation, reward, terminated, truncated, info
+    return observation, reward, bool(terminated or truncated), info
+
+
 class ContinuousDiscreteMOProxyEnv(gym.Env):
     metadata = {"render_modes": ["human", "rgb_array"], "render_fps": 30}
 
@@ -88,12 +140,15 @@ class ContinuousDiscreteMOProxyEnv(gym.Env):
         source_env_id: str,
         observation_fn: Callable[[np.ndarray], np.ndarray],
         max_episode_steps: int | None = None,
-        action_dim: int = 1,
+        action_dim: int | None = None,
         **_gym_kwargs,
     ) -> None:
         super().__init__()
         mo_gym = _import_mo_gymnasium()
-        self.base_env = mo_gym.make(source_env_id)
+        try:
+            self.base_env = mo_gym.make(source_env_id, disable_env_checker=True)
+        except TypeError:
+            self.base_env = mo_gym.make(source_env_id)
         unwrapped_env = getattr(self.base_env, "unwrapped", self.base_env)
         self.source_env_id = source_env_id
         self._observation_fn = observation_fn
@@ -120,7 +175,9 @@ class ContinuousDiscreteMOProxyEnv(gym.Env):
             obs_high.fill(255.0)
 
         self.observation_space = Box(low=obs_low, high=obs_high, dtype=np.float32)
-        self.action_space = Box(low=-1.0, high=1.0, shape=(action_dim,), dtype=np.float32)
+        self.discrete_action_dim = int(self.base_env.action_space.n)
+        continuous_action_dim = self.discrete_action_dim if action_dim is None else int(action_dim)
+        self.action_space = Box(low=-1.0, high=1.0, shape=(continuous_action_dim,), dtype=np.float32)
         reward_dim = getattr(unwrapped_env, "reward_dim", None)
         if reward_dim is None:
             reward_space = getattr(unwrapped_env, "reward_space", None)
@@ -134,15 +191,28 @@ class ContinuousDiscreteMOProxyEnv(gym.Env):
         self._elapsed_steps = 0
 
     def _action_to_discrete(self, action) -> int:
-        scalar = float(np.asarray(action, dtype=np.float32).reshape(-1)[0])
-        scalar = float(np.clip(scalar, -1.0, 1.0))
+        values = np.asarray(action, dtype=np.float32).reshape(-1)
         n = int(self.base_env.action_space.n)
+        if values.size == n:
+            return int(np.argmax(values))
+        if values.size != 1:
+            raise ValueError(
+                f"{self.source_env_id} proxy expected either {n} action logits or one scalar action, "
+                f"got shape {values.shape!r}."
+            )
+        scalar = float(values[0])
+        scalar = float(np.clip(scalar, -1.0, 1.0))
         scaled = (scalar + 1.0) * 0.5 * max(n - 1, 1)
         return int(np.clip(np.rint(scaled), 0, n - 1))
 
     def reset(self, *, seed=None, options=None):
         self._elapsed_steps = 0
-        reset_output = self.base_env.reset(seed=seed, options=options)
+        try:
+            reset_output = self.base_env.reset(seed=seed, options=options)
+        except TypeError:
+            if seed is not None and hasattr(self.base_env, "seed"):
+                self.base_env.seed(seed)
+            reset_output = self.base_env.reset()
         if isinstance(reset_output, tuple):
             observation, info = reset_output
         else:
@@ -181,39 +251,32 @@ class ContinuousDiscreteMOProxyEnv(gym.Env):
 
 class MinecartContinuousProxyEnv(ContinuousDiscreteMOProxyEnv):
     def __init__(self, **kwargs):
-        # Minecart has only 6 discrete actions, so expose one logit per action
-        # instead of imposing an arbitrary scalar ordering on unrelated controls.
-        super().__init__("minecart-v0", _flatten_vector_obs, action_dim=6, **kwargs)
+        super().__init__(
+            source_env_id="minecart-v0",
+            observation_fn=_flatten_vector_obs,
+            action_dim=6,
+            **kwargs,
+        )
 
-    def _action_to_discrete(self, action) -> int:
-        logits = np.asarray(action, dtype=np.float32).reshape(-1)
-        if logits.size != int(self.base_env.action_space.n):
-            raise ValueError(
-                f"Minecart proxy expected {self.base_env.action_space.n} action logits, got shape {logits.shape!r}."
-            )
-        return int(np.argmax(logits))
+
+class FruitTreeContinuousProxyEnv(ContinuousDiscreteMOProxyEnv):
+    def __init__(self, **kwargs):
+        super().__init__(
+            source_env_id="fruit-tree-v0",
+            observation_fn=_flatten_vector_obs,
+            action_dim=2,
+            **kwargs,
+        )
 
 
 class MOSuperMarioContinuousProxyEnv(ContinuousDiscreteMOProxyEnv):
     def __init__(self, **kwargs):
-        # Mario has a large discrete action set. Expose one logit per action so
-        # all continuous-control codepaths can select among the native actions
-        # without imposing an arbitrary scalar ordering.
         super().__init__(
-            "mo-supermario-v0",
-            _downsample_mario_obs,
-            max_episode_steps=1000,
+            source_env_id="mo-supermario-v0",
+            observation_fn=_downsample_mario_obs,
             action_dim=256,
             **kwargs,
         )
-
-    def _action_to_discrete(self, action) -> int:
-        logits = np.asarray(action, dtype=np.float32).reshape(-1)
-        if logits.size != int(self.base_env.action_space.n):
-            raise ValueError(
-                f"Mario proxy expected {self.base_env.action_space.n} action logits, got shape {logits.shape!r}."
-            )
-        return int(np.argmax(logits))
 
 
 def _register_if_needed(env_id: str, entry_point: str, max_episode_steps: int) -> None:
@@ -232,6 +295,16 @@ def register_game_proxy_envs() -> None:
     _register_if_needed(
         "Minecart-ContinuousProxy-v0",
         "comparison.game_envs:MinecartContinuousProxyEnv",
+        1000,
+    )
+    _register_if_needed(
+        "FruitTree-ContinuousProxy-v0",
+        "comparison.game_envs:FruitTreeContinuousProxyEnv",
+        1000,
+    )
+    _register_if_needed(
+        "Fruit-Tree-ContinuousProxy-v0",
+        "comparison.game_envs:FruitTreeContinuousProxyEnv",
         1000,
     )
     _register_if_needed(

@@ -7,36 +7,32 @@ This directory now contains grouped benchmark runners instead of the old
 
 - `run_locomotion.sh`
   Runs the MuJoCo-style locomotion suite.
-  Shared paper benchmarks keep the 4-way comparison:
-  `becon`, `cola`, `q_pensieve`, `cmorl`.
+  Shared paper benchmarks keep the comparison:
+  `becon`, `cola`, `q_pensieve`, `cmorl`, `gpi_ls`.
   The default paper preset is now aligned with the belief story:
   drifting preferences, a non-zero budget / action-cost constraint, and a
   minimal belief-centric BECON launch configuration.
-  The current 4-way preset also includes `MO-Walker2d-3d`,
+  The current grouped preset also includes `MO-Walker2d-3d`,
   `MO-Swimmer-2d`, and `MO-Humanoid-2d`.
 
-- `run_classic.sh`
-  Runs the classic-control MORL suite through shared continuous-action Lunar
-  Lander registrations:
-  `MO-LunarLander-4d` and `MO-LunarLander-5d`.
+- `run_discrete.sh`
+  Runs the discrete-action MORL suite through shared continuous-action proxy
+  registrations:
+  `Minecart`, `MO-Lunar-Lander-4d`, `Fruit-Tree`, and `MO-SuperMarioBros`.
   The script iterates the full algorithm set:
-  `becon`, `cola`, `q_pensieve`, `cmorl`.
-  This runner requires the `Box2D` Python package because the shared classic
-  environments are derived from the Q-Pensieve Lunar Lander benchmarks.
-
-- `run_games.sh`
-  Iterates the full algorithm set on game-style benchmarks via shared
-  continuous-action proxy environments:
-  `Minecart-ContinuousProxy-v0` and
-  `MO-SuperMarioBros-ContinuousProxy-v0`.
-  These proxies require `mo-gymnasium`; `MO-SuperMarioBros` also requires the
-  optional Super Mario dependencies exposed by that package. The runner now
-  checks these dependencies up front and exits early if they are missing.
+  `becon`, `cola`, `q_pensieve`, `cmorl`, `gpi_ls`.
+  This runner requires the `Box2D` Python package for the shared Lunar Lander
+  proxy. Minecart, Fruit-Tree, and Super Mario use continuous-action proxies so
+  all algorithms can consume the same Box action-space interface.
 
 - `run_building.sh`
   Iterates the same full algorithm set on `Building-9d`.
   This runner requires the `pvlib` Python package because the building
   benchmark is derived from the C-MORL building energy environment.
+
+- `run_gpils_all.sh`
+  Runs only the standalone `gpi_ls` baseline on the grouped benchmark suites:
+  `locomotion`, `discrete`, and `building`.
 
 - `run_becon_ablation.sh`
   Runs BECON ablations over the main locomotion paper suite.
@@ -53,7 +49,7 @@ This directory now contains grouped benchmark runners instead of the old
   `ABLATION_SUITES`.
 
 - `run_selected_benchmark.sh`
-  Runs the 4-way algorithm comparison only on:
+  Runs the selected algorithm comparison only on:
   `MO-HalfCheetah-2d`, `MO-Walker2d-3d`, `MO-LunarLander-4d`, `MO-Ant-5d`.
 
 - `run_selected_ablation.sh`
@@ -79,6 +75,14 @@ This directory now contains grouped benchmark runners instead of the old
 - `run_selected_sensitivity.sh`
   Runs the three selected sensitivity studies above on:
   `MO-HalfCheetah-2d`, `MO-HalfCheetah-5d`, `MO-Ant-4d`.
+
+- `run_hidden_intent_inference.sh`
+  Runs a BECON-only stress test for hidden intent inference on:
+  `MO-HalfCheetah-2d`, `MO-Ant-4d`, `MO-HalfCheetah-5d`.
+  The latent preference and budget remain clean, while the observed preference
+  is noisy and the observed budget is delayed. It compares the full
+  `belief_feasible` model against `observed_only`, `no_history_belief`, and
+  `no_feasibility`, then writes `hidden_intent_summary.*` under the result root.
 
 - `run_all.sh`
   Master runner that executes selected groups in sequence.
@@ -110,14 +114,14 @@ Common ones are:
 Default output roots:
 
 - `comparison_runs/locomotion`
-- `comparison_runs/classic`
-- `comparison_runs/games`
+- `comparison_runs/discrete`
 - `comparison_runs/building`
 - `comparison_runs/ablation/becon`
 - `comparison_runs/ablation/becon_arch`
 - `comparison_runs/selected_benchmark`
 - `comparison_runs/selected_ablation`
 - `comparison_runs/selected_arch_ablation`
+- `comparison_runs/hidden_intent_inference`
 - `comparison_runs/selected_sensitivity`
 
 ## Examples
@@ -131,7 +135,7 @@ bash experiments/run_locomotion.sh
 Run only two algorithms on three seeds:
 
 ```bash
-ALGORITHMS="becon cola" SEEDS="1 2 3" bash experiments/run_locomotion.sh
+ALGORITHMS="becon cola gpi_ls" SEEDS="1 2 3" bash experiments/run_locomotion.sh
 ```
 
 Run only one environment:
@@ -144,6 +148,12 @@ Run all grouped suites:
 
 ```bash
 bash experiments/run_all.sh
+```
+
+Run only GPI-LS on all grouped benchmark suites:
+
+```bash
+bash experiments/run_gpils_all.sh
 ```
 
 Run only selected groups:
@@ -164,10 +174,10 @@ Run the encoder ablation across all grouped suites:
 bash experiments/run_arch_ablation.sh
 ```
 
-Run only the architecture study on locomotion and classic:
+Run only the architecture study on the locomotion presets:
 
 ```bash
-ABLATION_SUITES="locomotion classic" bash experiments/run_arch_ablation.sh
+bash experiments/run_arch_ablation.sh
 ```
 
 Run only `gru` vs `transformer` on one environment:
@@ -230,7 +240,9 @@ VARIANTS="belief_feasible observed_only no_history_belief no_feasibility static_
 - Many MuJoCo environments require the legacy `mujoco_py` stack used by this repo.
 - `run_building.sh` depends on the additional building environment requirements
   used by `C-MORL`, such as `pvlib`.
-- `run_classic.sh` depends on `Box2D`.
+- `run_discrete.sh` depends on `Box2D` for `MO-Lunar-Lander-4d`.
+- `gpi_ls` depends on the standalone `GPI_LS/requirements.txt` packages,
+  especially `cvxpy` and `pycddlib` for Linear Support.
 - The BECON experiment helpers intentionally disable auxiliary pieces such as
   active querying, intent transition loss, contrastive loss, and curriculum by
   default so the paper preset stays centered on the history-conditioned belief

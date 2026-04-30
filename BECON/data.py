@@ -48,8 +48,10 @@ class ReplayBatch:
     rewards: torch.Tensor
     dones: torch.Tensor
     preferences: torch.Tensor
+    hidden_preferences: torch.Tensor
     constraints: torch.Tensor
     budgets: torch.Tensor
+    hidden_budgets: torch.Tensor
     histories: torch.Tensor
     next_histories: torch.Tensor
     history_lengths: torch.Tensor
@@ -212,9 +214,11 @@ class OnlineReplayBuffer:
         self.actions = np.zeros((self.capacity, env_info.action_dim), dtype=np.float32)
         self.rewards = np.zeros((self.capacity, env_info.reward_dim), dtype=np.float32)
         self.preferences = np.zeros((self.capacity, env_info.reward_dim), dtype=np.float32)
+        self.hidden_preferences = np.zeros((self.capacity, env_info.reward_dim), dtype=np.float32)
         self.dones = np.zeros((self.capacity, 1), dtype=np.float32)
         self.constraints = np.zeros((self.capacity, 1), dtype=np.float32)
         self.budgets = np.zeros((self.capacity, 1), dtype=np.float32)
+        self.hidden_budgets = np.zeros((self.capacity, 1), dtype=np.float32)
         self.histories = np.zeros((self.capacity, self.history_length, self.history_feature_dim), dtype=np.float32)
         self.next_histories = np.zeros((self.capacity, self.history_length, self.history_feature_dim), dtype=np.float32)
         self.history_lengths = np.zeros((self.capacity, 1), dtype=np.int64)
@@ -229,12 +233,14 @@ class OnlineReplayBuffer:
         self,
         state: np.ndarray,
         preference: np.ndarray,
+        hidden_preference: np.ndarray,
         action: np.ndarray,
         reward: np.ndarray,
         next_state: np.ndarray,
         done: float,
         constraint: float,
         budget: float,
+        hidden_budget: float,
         history: np.ndarray,
         next_history: np.ndarray,
         history_length: int,
@@ -243,12 +249,14 @@ class OnlineReplayBuffer:
     ) -> None:
         self.states[self._p] = np.asarray(state, dtype=np.float32)
         self.preferences[self._p] = np.asarray(preference, dtype=np.float32)
+        self.hidden_preferences[self._p] = np.asarray(hidden_preference, dtype=np.float32)
         self.actions[self._p] = np.asarray(action, dtype=np.float32)
         self.rewards[self._p] = np.asarray(reward, dtype=np.float32)
         self.next_states[self._p] = np.asarray(next_state, dtype=np.float32)
         self.dones[self._p] = float(done)
         self.constraints[self._p] = float(constraint)
         self.budgets[self._p] = float(budget)
+        self.hidden_budgets[self._p] = float(hidden_budget)
         self.histories[self._p] = np.asarray(history, dtype=np.float32)
         self.next_histories[self._p] = np.asarray(next_history, dtype=np.float32)
         self.history_lengths[self._p] = int(history_length)
@@ -284,8 +292,10 @@ class OnlineReplayBuffer:
             rewards=torch.tensor(self.rewards[indices], dtype=torch.float32, device=self.device),
             dones=torch.tensor(self.dones[indices], dtype=torch.float32, device=self.device),
             preferences=torch.tensor(self.preferences[indices], dtype=torch.float32, device=self.device),
+            hidden_preferences=torch.tensor(self.hidden_preferences[indices], dtype=torch.float32, device=self.device),
             constraints=torch.tensor(self.constraints[indices], dtype=torch.float32, device=self.device),
             budgets=torch.tensor(self.budgets[indices], dtype=torch.float32, device=self.device),
+            hidden_budgets=torch.tensor(self.hidden_budgets[indices], dtype=torch.float32, device=self.device),
             histories=torch.tensor(self.histories[indices], dtype=torch.float32, device=self.device),
             next_histories=torch.tensor(self.next_histories[indices], dtype=torch.float32, device=self.device),
             history_lengths=torch.tensor(self.history_lengths[indices], dtype=torch.long, device=self.device),

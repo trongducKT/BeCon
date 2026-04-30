@@ -17,7 +17,7 @@ REPO_ROOT="$(cd "${EXPERIMENTS_DIR}/.." && pwd)"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl gpi_ls}"
 : "${WANDB_MODE:=disabled}"
 : "${WANDB_DISABLED:=true}"
 : "${WANDB_SILENT:=true}"
@@ -136,6 +136,14 @@ exp_run_becon_variant() {
   local preference_mode="${BECON_PREFERENCE_MODE:-drift}"
   local preference_refresh_steps="${BECON_PREFERENCE_REFRESH_STEPS:-50}"
   local preference_drift="${BECON_PREFERENCE_DRIFT:-0.2}"
+  local preference_observation_noise="${BECON_PREFERENCE_OBSERVATION_NOISE:-0.0}"
+  local dynamic_budget="${BECON_DYNAMIC_BUDGET:-0}"
+  local budget_min="${BECON_BUDGET_MIN:-}"
+  local budget_max="${BECON_BUDGET_MAX:-}"
+  local budget_refresh_steps="${BECON_BUDGET_REFRESH_STEPS:-50}"
+  local budget_drift="${BECON_BUDGET_DRIFT:-0.2}"
+  local budget_observation_delay="${BECON_BUDGET_OBSERVATION_DELAY:-0}"
+  local budget_observation_noise="${BECON_BUDGET_OBSERVATION_NOISE:-0.0}"
   local history_length="${BECON_HISTORY_LENGTH:-8}"
   local belief_encoder="${BECON_BELIEF_ENCODER:-gru}"
   local belief_transformer_heads="${BECON_BELIEF_TRANSFORMER_HEADS:-4}"
@@ -145,8 +153,8 @@ exp_run_becon_variant() {
   local intent_mix="${BECON_INTENT_MIX:-0.5}"
   local intent_coef="${BECON_INTENT_COEF:-1.0}"
   local belief_kl_coef="${BECON_BELIEF_KL_COEF:-0.001}"
-  local active_query_coef="0.0"
-  local intent_transition_coef="0.0"
+  local active_query_coef="${BECON_ACTIVE_QUERY_COEF:-0.0}"
+  local intent_transition_coef="${BECON_INTENT_TRANSITION_COEF:-0.0}"
   local contrastive_coef="${BECON_CONTRASTIVE_COEF:-0.0}"
   local curriculum_prob="${BECON_CURRICULUM_PROB:-0.0}"
   local curriculum_ucb_coef="${BECON_CURRICULUM_UCB_COEF:-1.0}"
@@ -220,6 +228,11 @@ exp_run_becon_variant() {
     --preference-mode "$preference_mode"
     --preference-refresh-steps "$preference_refresh_steps"
     --preference-drift "$preference_drift"
+    --preference-observation-noise "$preference_observation_noise"
+    --budget-refresh-steps "$budget_refresh_steps"
+    --budget-drift "$budget_drift"
+    --budget-observation-delay "$budget_observation_delay"
+    --budget-observation-noise "$budget_observation_noise"
     --history-length "$history_length"
     --belief-encoder "$belief_encoder"
     --belief-transformer-heads "$belief_transformer_heads"
@@ -242,6 +255,12 @@ exp_run_becon_variant() {
     --log-interval "$log_interval"
     --output-dir "$output_dir"
   )
+
+  if [[ "$dynamic_budget" == "1" ]]; then
+    cmd+=(--dynamic-budget)
+    [[ -n "$budget_min" ]] && cmd+=(--budget-min "$budget_min")
+    [[ -n "$budget_max" ]] && cmd+=(--budget-max "$budget_max")
+  fi
 
   if [[ "$disable_story_eval" == "1" ]]; then
     cmd+=(--disable-story-eval)
@@ -345,6 +364,58 @@ exp_run_qpensieve() {
       --comparison_action_cost_coef "$action_cost_coef" \
       --log_dir "$output_dir/logs" \
       --results_dir "$output_dir/results"
+  )
+}
+
+exp_run_gpils() {
+  local env_id="$1"
+  local reward_dim="$2"
+  local seed="$3"
+  local output_dir="$4"
+  local budget="$5"
+  local action_cost_coef="$6"
+
+  local ref_point_string
+  local -a ref_point
+  local timesteps_per_iter
+  local eval_weights
+
+  ref_point_string="${GPILS_REF_POINT:-$(exp_build_ref_point "$env_id" "$reward_dim")}"
+  read -r -a ref_point <<< "$ref_point_string"
+  timesteps_per_iter="${GPILS_TIMESTEPS_PER_ITER:-$EVAL_INTERVAL}"
+  eval_weights="${GPILS_EVAL_WEIGHTS:-32}"
+
+  mkdir -p "$output_dir"
+
+  (
+    cd "$REPO_ROOT"
+    python -m GPI_LS.main \
+      --env-id "$env_id" \
+      --reward-dim "$reward_dim" \
+      --seed "$seed" \
+      --total-steps "$TOTAL_STEPS" \
+      --gamma "${GPILS_GAMMA:-0.99}" \
+      --device "$DEVICE" \
+      --eval-interval "$EVAL_INTERVAL" \
+      --save-interval "$SAVE_INTERVAL" \
+      --eval-episodes "$EVAL_EPISODES" \
+      --eval-preferences "${GPILS_EXPORT_EVAL_PREFERENCES:-$eval_weights}" \
+      --budget "$budget" \
+      --action-cost-coef "$action_cost_coef" \
+      --ref-point "${ref_point[@]}" \
+      --timesteps-per-iter "$timesteps_per_iter" \
+      --num-eval-weights-for-front "$eval_weights" \
+      --num-eval-weights-for-eval "${GPILS_EVAL_WEIGHTS_FOR_EVAL:-$eval_weights}" \
+      --num-eval-episodes-for-front "${GPILS_FRONT_EVAL_EPISODES:-1}" \
+      --learning-starts "${GPILS_LEARNING_STARTS:-100}" \
+      --batch-size "${GPILS_BATCH_SIZE:-256}" \
+      --buffer-size "${GPILS_BUFFER_SIZE:-1000000}" \
+      --gradient-updates "${GPILS_GRADIENT_UPDATES:-1}" \
+      --net-arch "${GPILS_NET_ARCH:-256,256}" \
+      --initial-epsilon "${GPILS_INITIAL_EPSILON:-0.01}" \
+      --final-epsilon "${GPILS_FINAL_EPSILON:-0.01}" \
+      --log "${GPILS_LOG:-false}" \
+      --output-dir "$output_dir"
   )
 }
 

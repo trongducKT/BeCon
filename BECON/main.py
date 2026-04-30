@@ -60,6 +60,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--budget-max", type=float, default=None)
     parser.add_argument("--budget-refresh-steps", type=int, default=50)
     parser.add_argument("--budget-drift", type=float, default=0.2)
+    parser.add_argument("--preference-observation-noise", type=float, default=0.0, help="Gaussian std applied to observed preferences; hidden preference remains the training/eval target.")
+    parser.add_argument("--budget-observation-delay", type=int, default=0, help="Number of environment steps by which the observed budget lags the hidden budget.")
+    parser.add_argument("--budget-observation-noise", type=float, default=0.0, help="Gaussian std applied to the observed delayed budget.")
     parser.add_argument("--history-length", type=int, default=8)
     parser.add_argument("--belief-encoder", choices=("gru", "mlp", "tcn", "transformer"), default="gru")
     parser.add_argument("--belief-transformer-heads", type=int, default=4)
@@ -90,6 +93,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--wandb-project", type=str, default="BECON")
     parser.add_argument("--wandb-name", type=str, default=None)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--progress", dest="show_progress", action="store_true", default=True, help="Show a tqdm progress bar when running in an interactive terminal.")
+    parser.add_argument("--no-progress", dest="show_progress", action="store_false", help="Disable the tqdm progress bar.")
     # P3: CVaR distributional constraint
     parser.add_argument("--cvar-alpha", type=float, default=0.9, help="CVaR confidence level for distributional constraint (0=mean, 1=max).")
     parser.add_argument("--num-cost-atoms", type=int, default=51, help="Number of atoms in the distributional constraint support.")
@@ -146,6 +151,9 @@ def build_config(args: argparse.Namespace, device: str) -> TrainerConfig:
         budget_max=args.budget_max,
         budget_refresh_steps=args.budget_refresh_steps,
         budget_drift=args.budget_drift,
+        preference_observation_noise=args.preference_observation_noise,
+        budget_observation_delay=args.budget_observation_delay,
+        budget_observation_noise=args.budget_observation_noise,
         history_length=args.history_length,
         belief_encoder=args.belief_encoder,
         belief_transformer_heads=args.belief_transformer_heads,
@@ -176,6 +184,7 @@ def build_config(args: argparse.Namespace, device: str) -> TrainerConfig:
         cost_max=args.cost_max,
         curriculum_prob=args.curriculum_prob,
         curriculum_ucb_coef=args.curriculum_ucb_coef,
+        show_progress=args.show_progress,
     )
 
 

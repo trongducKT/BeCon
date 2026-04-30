@@ -1,0 +1,8 @@
+cvxpy
+pycddlib==2.1.6
+pymoo>=0.6.0
+torch>=1.12.0
+gymnasium
+mo-gymnasium
+wandb
+

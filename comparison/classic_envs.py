@@ -171,7 +171,9 @@ def register_classic_proxy_envs() -> None:
 
     specs = (
         ("MO-LunarLander-4d", "comparison.classic_envs:MOLunarLander4dProxy"),
+        ("MO-Lunar-Lander-4d", "comparison.classic_envs:MOLunarLander4dProxy"),
         ("MO-LunarLander-4d-v0", "comparison.classic_envs:MOLunarLander4dProxy"),
+        ("MO-Lunar-Lander-4d-v0", "comparison.classic_envs:MOLunarLander4dProxy"),
         ("MO-LunarLander-5d", "comparison.classic_envs:MOLunarLander5dProxy"),
         ("MO-LunarLander-5d-v0", "comparison.classic_envs:MOLunarLander5dProxy"),
     )

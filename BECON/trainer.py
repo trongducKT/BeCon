@@ -19,6 +19,11 @@ import torch.nn.functional as F
 from comparison.common import resolve_reference_point
 
 try:
+    from tqdm.auto import tqdm
+except ModuleNotFoundError:  # pragma: no cover - tqdm is optional
+    tqdm = None
+
+try:
     from .data import (
         EnvConfig,
         EnvInfo,
@@ -103,6 +108,9 @@ class TrainerConfig:
     budget_max: Optional[float] = None
     budget_refresh_steps: int = 50
     budget_drift: float = 0.2
+    preference_observation_noise: float = 0.0
+    budget_observation_delay: int = 0
+    budget_observation_noise: float = 0.0
     history_length: int = 8
     belief_encoder: str = "gru"
     belief_transformer_heads: int = 4
@@ -135,6 +143,7 @@ class TrainerConfig:
     # P2: preference coverage curriculum
     curriculum_prob: float = 0.3
     curriculum_ucb_coef: float = 1.0
+    show_progress: bool = True
 
 
 class LatentConstrainedMoETrainer:
@@ -262,18 +271,25 @@ class LatentConstrainedMoETrainer:
 
         self.total_env_steps = 0
         self.total_updates = 0
+        self._progress_bar = None
         self.episodes = 0
         self.current_state = self._reset_env(self.env)
         self.current_preference = self._sample_preference()
         self.current_budget = self._sample_budget()
+        self.budget_observation_history: deque[float] = deque(maxlen=max(int(config.budget_observation_delay), 0) + 1)
+        self.current_observed_preference = self.current_preference.copy()
+        self.current_observed_budget = float(self.current_budget)
         self.episode_steps = 0
         self.episode_return = np.zeros(self.env_info.reward_dim, dtype=np.float32)
         self.episode_constraint = 0.0
         self.episode_budget_total = 0.0
+        self.episode_observed_preference_error = 0.0
+        self.episode_observed_budget_error = 0.0
         self.episode_preference_start = self.current_preference.copy()
         self.episode_budget_start = float(self.current_budget)
         self.episode_start_time = time.time()
         self.rollout_history: deque[np.ndarray] = deque(maxlen=self.config.history_length)
+        self._reset_observation_context()
 
         self._print_startup()
         self._write_test_config()
@@ -304,6 +320,9 @@ class LatentConstrainedMoETrainer:
             f"history={self.config.history_length} "
             f"pref_mode={self.config.preference_mode} "
             f"budget={budget_desc} "
+            f"pref_obs_noise={self.config.preference_observation_noise:.4f} "
+            f"budget_obs_delay={self.config.budget_observation_delay} "
+            f"budget_obs_noise={self.config.budget_observation_noise:.4f} "
             f"value_support=[{self.config.value_min:.1f}, {self.config.value_max:.1f}] "
             f"adaptive_value_support={self.config.adaptive_value_support}"
         )
@@ -337,10 +356,40 @@ class LatentConstrainedMoETrainer:
         if not np.isfinite(target_abs) or target_abs <= self.value_support_abs * 1.05:
             return
         self._set_value_support(target_abs)
-        print(
+        self._progress_write(
             "[adaptive-support] "
             f"expanded critic support to [{self.config.value_min:.1f}, {self.config.value_max:.1f}] "
             f"from episode_return={np.asarray(episode_return, dtype=np.float32).round(2).tolist()}"
+        )
+
+    def _progress_enabled(self) -> bool:
+        return bool(self.config.show_progress and tqdm is not None and sys.stderr.isatty())
+
+    def _make_progress_bar(self):
+        if not self._progress_enabled():
+            return None
+        return tqdm(
+            total=int(self.config.total_steps),
+            initial=int(self.total_env_steps),
+            desc="BECON train",
+            unit="step",
+            dynamic_ncols=True,
+            leave=True,
+        )
+
+    def _progress_write(self, message: str) -> None:
+        if self._progress_bar is not None:
+            self._progress_bar.write(message)
+        else:
+            print(message)
+
+    def _update_progress_postfix(self) -> None:
+        if self._progress_bar is None:
+            return
+        self._progress_bar.set_postfix(
+            episode=self.episodes,
+            updates=self.total_updates,
+            refresh=False,
         )
 
     def _build_eval_preferences(self) -> np.ndarray:
@@ -360,6 +409,9 @@ class LatentConstrainedMoETrainer:
             "use_story_eval": bool(self.config.use_story_eval),
             "story_eval_episodes": int(self.config.story_eval_episodes),
             "story_eval_adaptation_window": int(self.config.story_eval_adaptation_window),
+            "preference_observation_noise": float(self.config.preference_observation_noise),
+            "budget_observation_delay": int(self.config.budget_observation_delay),
+            "budget_observation_noise": float(self.config.budget_observation_noise),
             "history_length": int(self.config.history_length),
             "belief_encoder": self.config.belief_encoder,
             "belief_transformer_heads": int(self.config.belief_transformer_heads),
@@ -473,6 +525,8 @@ class LatentConstrainedMoETrainer:
                 "episode/budget_end": summary["budget_end"],
                 "episode/preference_start": summary["preference_start"],
                 "episode/preference_end": summary["preference_end"],
+                "episode/observed_preference_l1": summary.get("observed_preference_l1", 0.0),
+                "episode/observed_budget_mae": summary.get("observed_budget_mae", 0.0),
                 "episode/time_per_step": summary["time_per_step"],
                 "episode/env_steps": self.total_env_steps,
             }
@@ -501,6 +555,8 @@ class LatentConstrainedMoETrainer:
             f"episode weight end: {self._format_array(summary['preference_end'])} "
             f"budget start: {float(summary['budget_start']):.4f} "
             f"budget avg: {float(summary['episode_budget_mean']):.4f} "
+            f"obs pref err: {float(summary.get('observed_preference_l1', 0.0)):.4f} "
+            f"obs budget err: {float(summary.get('observed_budget_mae', 0.0)):.4f} "
             f"rl reward: {self._format_array(summary['episode_return'])} "
             f"constraint avg: {float(summary['episode_cost_mean']):.4f} "
             f"cost avg time {float(summary['time_per_step']):.6f}"
@@ -568,6 +624,45 @@ class LatentConstrainedMoETrainer:
         if self.config.dynamic_budget and self.config.budget_min is not None and self.config.budget_max is not None:
             return 0.5 * (float(self.config.budget_min) + float(self.config.budget_max))
         return float(self.config.budget)
+
+    def _observe_preference(self, hidden_preference: np.ndarray, rng: Optional[np.random.Generator] = None) -> np.ndarray:
+        hidden_preference = np.asarray(hidden_preference, dtype=np.float32)
+        noise_std = float(max(self.config.preference_observation_noise, 0.0))
+        if noise_std <= 0.0:
+            return hidden_preference.copy()
+        generator = self.rng if rng is None else rng
+        noisy = hidden_preference + generator.normal(0.0, noise_std, size=hidden_preference.shape).astype(np.float32)
+        return self._normalize_preference(noisy)
+
+    def _observe_budget_value(self, hidden_budget: float, rng: Optional[np.random.Generator] = None) -> float:
+        noise_std = float(max(self.config.budget_observation_noise, 0.0))
+        observed = float(hidden_budget)
+        if noise_std > 0.0:
+            generator = self.rng if rng is None else rng
+            observed += float(generator.normal(0.0, noise_std))
+        return float(max(0.0, observed))
+
+    def _reset_observation_context(self) -> None:
+        self.budget_observation_history.clear()
+        for _ in range(max(int(self.config.budget_observation_delay), 0) + 1):
+            self.budget_observation_history.append(float(self.current_budget))
+        self.current_observed_preference = self._observe_preference(self.current_preference)
+        self.current_observed_budget = self._observe_budget_value(self.budget_observation_history[0])
+
+    def _refresh_observation_context(self) -> None:
+        self.budget_observation_history.append(float(self.current_budget))
+        delayed_budget = self.budget_observation_history[0]
+        self.current_observed_preference = self._observe_preference(self.current_preference)
+        self.current_observed_budget = self._observe_budget_value(delayed_budget)
+
+    def _story_observed_budget(
+        self,
+        budget_history: deque[float],
+        hidden_budget: float,
+        rng: np.random.Generator,
+    ) -> float:
+        budget_history.append(float(hidden_budget))
+        return self._observe_budget_value(budget_history[0], rng=rng)
 
     def _should_refresh(self, interval: int) -> bool:
         return interval > 0 and self.episode_steps > 0 and self.episode_steps % interval == 0
@@ -848,6 +943,11 @@ class LatentConstrainedMoETrainer:
         use_history: bool,
     ) -> Dict[str, float]:
         eval_history: deque[np.ndarray] = deque(maxlen=self.config.history_length)
+        observation_rng = np.random.default_rng(seed + 424242)
+        budget_observation_history: deque[float] = deque(maxlen=max(int(self.config.budget_observation_delay), 0) + 1)
+        initial_budget = float(budgets[0]) if len(budgets) > 0 else float(self._nominal_budget())
+        for _ in range(max(int(self.config.budget_observation_delay), 0) + 1):
+            budget_observation_history.append(initial_budget)
         adaptation_window = max(int(self.config.story_eval_adaptation_window), 1)
         pref_cooldown = 0
         budget_cooldown = 0
@@ -864,6 +964,8 @@ class LatentConstrainedMoETrainer:
         scalarized_return = 0.0
         total_cost = 0.0
         violations = 0.0
+        observed_pref_l1 = 0.0
+        observed_budget_mae = 0.0
         belief_pref_l1 = 0.0
         fused_pref_l1 = 0.0
         belief_budget_mae = 0.0
@@ -878,6 +980,10 @@ class LatentConstrainedMoETrainer:
         while not done and episode_steps < self.env_info.max_episode_steps:
             pref = preferences[min(episode_steps, len(preferences) - 1)]
             budget = float(budgets[min(episode_steps, len(budgets) - 1)])
+            observed_pref = self._observe_preference(pref, rng=observation_rng)
+            observed_budget = self._story_observed_budget(budget_observation_history, budget, rng=observation_rng)
+            observed_pref_l1 += float(np.abs(observed_pref - pref).mean())
+            observed_budget_mae += abs(observed_budget - budget)
             if pref_changes[min(episode_steps, len(pref_changes) - 1)] > 0.0:
                 pref_cooldown = adaptation_window
             if budget_changes[min(episode_steps, len(budget_changes) - 1)] > 0.0:
@@ -892,8 +998,8 @@ class LatentConstrainedMoETrainer:
             prev_state = np.asarray(state, dtype=np.float32).copy()
             norm_action, env_action, diagnostics = self._policy_decision_with_history(
                 state,
-                pref,
-                budget,
+                observed_pref,
+                observed_budget,
                 history_window,
                 history_length,
                 deterministic=True,
@@ -930,9 +1036,9 @@ class LatentConstrainedMoETrainer:
                         state=prev_state,
                         action=norm_action,
                         reward_vec=reward_vec,
-                        preference=pref,
+                        preference=observed_pref,
                         constraint=constraint,
-                        budget=budget,
+                        budget=observed_budget,
                     )
                 )
 
@@ -947,6 +1053,8 @@ class LatentConstrainedMoETrainer:
             "mean_cost": float(total_cost / denom),
             "violation_rate": float(violations / denom),
             "episode_steps": float(episode_steps),
+            "observed_pref_l1": float(observed_pref_l1 / denom),
+            "observed_budget_mae": float(observed_budget_mae / denom),
             "preference_shift_mean": float(np.abs(np.diff(preferences[: max(episode_steps, 1)], axis=0)).sum(axis=-1).mean()) if episode_steps > 1 else 0.0,
             "budget_shift_mean": float(np.abs(np.diff(budgets[: max(episode_steps, 1)])).mean()) if episode_steps > 1 else 0.0,
         }
@@ -1208,7 +1316,16 @@ class LatentConstrainedMoETrainer:
 
     def collect_step(self) -> Optional[Dict[str, float]]:
         history_window, history_length = self._history_snapshot(self.rollout_history)
-        norm_action, env_action = self._select_action(self.current_state, self.current_preference, self.current_budget, deterministic=False)
+        hidden_preference = self.current_preference.copy()
+        hidden_budget = float(self.current_budget)
+        observed_preference = self.current_observed_preference.copy()
+        observed_budget = float(self.current_observed_budget)
+        norm_action, env_action = self._select_action(
+            self.current_state,
+            observed_preference,
+            observed_budget,
+            deterministic=False,
+        )
         next_state, reward, done, info = self._step_env(self.env, env_action.astype(np.float32))
         reward_vec = extract_reward_vector(reward, info, self.env_info.reward_dim)
         constraint = extract_constraint_value(reward_vec, info, env_action, self.env_info)
@@ -1216,27 +1333,31 @@ class LatentConstrainedMoETrainer:
             self.current_state,
             norm_action,
             reward_vec,
-            self.current_preference,
+            observed_preference,
             constraint,
-            self.current_budget,
+            observed_budget,
         )
         next_history_window, next_history_length = self._history_snapshot_with_append(self.rollout_history, transition_feature)
         self.total_env_steps += 1
         self.episode_steps += 1
         self.episode_return += reward_vec
         self.episode_constraint += float(constraint)
-        self.episode_budget_total += float(self.current_budget)
+        self.episode_budget_total += hidden_budget
+        self.episode_observed_preference_error += float(np.abs(observed_preference - hidden_preference).mean())
+        self.episode_observed_budget_error += abs(observed_budget - hidden_budget)
         timeout = self.episode_steps >= self.env_info.max_episode_steps
         done_for_training = 0.0 if timeout else float(done)
         self.replay.append(
             state=self.current_state,
-            preference=self.current_preference,
+            preference=observed_preference,
+            hidden_preference=hidden_preference,
             action=norm_action,
             reward=reward_vec,
             next_state=next_state,
             done=done_for_training,
             constraint=constraint,
-            budget=self.current_budget,
+            budget=observed_budget,
+            hidden_budget=hidden_budget,
             history=history_window,
             next_history=next_history_window,
             history_length=history_length,
@@ -1254,6 +1375,8 @@ class LatentConstrainedMoETrainer:
                 "episode_return_mean": float(np.mean(self.episode_return)),
                 "episode_cost_mean": float(self.episode_constraint / max(self.episode_steps, 1)),
                 "episode_budget_mean": float(self.episode_budget_total / max(self.episode_steps, 1)),
+                "observed_preference_l1": float(self.episode_observed_preference_error / max(self.episode_steps, 1)),
+                "observed_budget_mae": float(self.episode_observed_budget_error / max(self.episode_steps, 1)),
                 "preference_start": self.episode_preference_start.copy(),
                 "preference_end": self.current_preference.copy(),
                 "budget_start": float(self.episode_budget_start),
@@ -1273,23 +1396,29 @@ class LatentConstrainedMoETrainer:
             self.episode_return = np.zeros(self.env_info.reward_dim, dtype=np.float32)
             self.episode_constraint = 0.0
             self.episode_budget_total = 0.0
+            self.episode_observed_preference_error = 0.0
+            self.episode_observed_budget_error = 0.0
             self.rollout_history.clear()
             self.episode_preference_start = self.current_preference.copy()
             self.episode_budget_start = float(self.current_budget)
             self.episode_start_time = time.time()
+            self._reset_observation_context()
             return episode_summary
         self._refresh_rollout_preference()
         self._refresh_rollout_budget()
+        self._refresh_observation_context()
         return None
 
     def update_step(self) -> Dict[str, float]:
         batch = self.replay.sample(self.config.batch_size)
-        primary_pref = batch.preferences
+        observed_pref = batch.preferences
+        target_pref = batch.hidden_preferences
+        target_budget = batch.hidden_budgets
         constraint_scale = self._constraint_scale()
         intent_ctx = self._intent_context(
             batch.histories,
             batch.history_lengths,
-            primary_pref,
+            observed_pref,
             batch.budgets,
             batch.objective_masks,
         )
@@ -1320,9 +1449,9 @@ class LatentConstrainedMoETrainer:
                     sample=False,
                 )
             if self.config.intent_coef > 0.0:
-                intent_pref_loss = F.mse_loss(intent_ctx["inferred_preferences"], primary_pref)
+                intent_pref_loss = F.mse_loss(intent_ctx["inferred_preferences"], target_pref)
                 if self.config.use_feasibility:
-                    intent_budget_loss = F.mse_loss(intent_ctx["inferred_budgets"], batch.budgets)
+                    intent_budget_loss = F.mse_loss(intent_ctx["inferred_budgets"], target_budget)
             if self.config.intent_transition_coef > 0.0 and next_belief_target is not None:
                 next_intent_target = next_belief_target.mean.detach()
                 predicted_next_intent = self.model.predict_next_intent(intent_ctx["intents"], batch.transition_features)
@@ -1490,9 +1619,13 @@ class LatentConstrainedMoETrainer:
             "intent_transition_loss": float(intent_transition_loss.item()),
             "constraint_loss": float(constraint_loss.item()),
             "constraint_scale": float(constraint_scale),
-            "preference_shift": float((effective_pref - primary_pref).abs().mean().item()),
-            "intent_preference_shift": float((intent_ctx["inferred_preferences"] - primary_pref).abs().mean().item()),
-            "intent_budget_shift": float((intent_ctx["inferred_budgets"] - batch.budgets).abs().mean().item()),
+            "observed_preference_l1": float((observed_pref - target_pref).abs().mean().item()),
+            "observed_budget_mae": float((batch.budgets - target_budget).abs().mean().item()),
+            "preference_shift": float((effective_pref - target_pref).abs().mean().item()),
+            "fused_preference_l1": float((intent_ctx["fused_preferences"] - target_pref).abs().mean().item()),
+            "fused_budget_mae": float((intent_ctx["fused_budgets"] - target_budget).abs().mean().item()),
+            "intent_preference_shift": float((intent_ctx["inferred_preferences"] - target_pref).abs().mean().item()),
+            "intent_budget_shift": float((intent_ctx["inferred_budgets"] - target_budget).abs().mean().item()),
             "belief_uncertainty": float(intent_ctx["belief_uncertainty"].mean().item()),
             "adaptive_mix": float(intent_ctx["adaptive_mix"].mean().item()),
             "actor_loss": float(actor_loss.item()),
@@ -1623,32 +1756,45 @@ class LatentConstrainedMoETrainer:
     def train(self) -> None:
         rolling = defaultdict(list)
         try:
-            while self.total_env_steps < self.config.total_steps:
-                episode_summary = self.collect_step()
-                if episode_summary is not None:
-                    print(self._format_episode_summary(episode_summary))
-                    self._log_episode(episode_summary)
+            self._progress_bar = self._make_progress_bar()
+            if self._progress_bar is not None:
+                self._update_progress_postfix()
+            try:
+                while self.total_env_steps < self.config.total_steps:
+                    previous_steps = self.total_env_steps
+                    episode_summary = self.collect_step()
+                    if self._progress_bar is not None:
+                        self._progress_bar.update(max(self.total_env_steps - previous_steps, 0))
+                        self._update_progress_postfix()
+                    if episode_summary is not None:
+                        self._progress_write(self._format_episode_summary(episode_summary))
+                        self._log_episode(episode_summary)
 
-                if len(self.replay) >= self.config.batch_size and self.total_env_steps >= self.config.start_steps:
-                    for _ in range(self.config.updates_per_step):
-                        stats = self.update_step()
-                        for key, value in stats.items():
-                            rolling[key].append(value)
+                    if len(self.replay) >= self.config.batch_size and self.total_env_steps >= self.config.start_steps:
+                        for _ in range(self.config.updates_per_step):
+                            stats = self.update_step()
+                            for key, value in stats.items():
+                                rolling[key].append(value)
+                        self._update_progress_postfix()
 
-                if self.config.log_interval > 0 and self.total_env_steps > 0 and self.total_env_steps % self.config.log_interval == 0 and rolling:
-                    summary = {key: float(np.mean(values[-100:])) for key, values in rolling.items()}
-                    summary["env_steps"] = float(self.total_env_steps)
-                    summary["updates"] = float(self.total_updates)
-                    print("[train] " + " ".join(f"{key}={value:.4f}" for key, value in sorted(summary.items())))
-                    self._log_train_summary(summary)
+                    if self.config.log_interval > 0 and self.total_env_steps > 0 and self.total_env_steps % self.config.log_interval == 0 and rolling:
+                        summary = {key: float(np.mean(values[-100:])) for key, values in rolling.items()}
+                        summary["env_steps"] = float(self.total_env_steps)
+                        summary["updates"] = float(self.total_updates)
+                        self._progress_write("[train] " + " ".join(f"{key}={value:.4f}" for key, value in sorted(summary.items())))
+                        self._log_train_summary(summary)
 
-                if self.config.eval_interval > 0 and self.total_env_steps > 0 and self.total_env_steps % self.config.eval_interval == 0:
-                    metrics = self.evaluate(self.total_env_steps)
-                    print(f"[eval] step={self.total_env_steps} {json.dumps(metrics)}")
-                    self._log_eval_summary(metrics)
+                    if self.config.eval_interval > 0 and self.total_env_steps > 0 and self.total_env_steps % self.config.eval_interval == 0:
+                        metrics = self.evaluate(self.total_env_steps)
+                        self._progress_write(f"[eval] step={self.total_env_steps} {json.dumps(metrics)}")
+                        self._log_eval_summary(metrics)
 
-                if self.config.save_interval > 0 and self.total_env_steps > 0 and self.total_env_steps % self.config.save_interval == 0:
-                    self.save(self.total_env_steps)
+                    if self.config.save_interval > 0 and self.total_env_steps > 0 and self.total_env_steps % self.config.save_interval == 0:
+                        self.save(self.total_env_steps)
+            finally:
+                if self._progress_bar is not None:
+                    self._progress_bar.close()
+                    self._progress_bar = None
 
             self.save(self.total_env_steps)
         finally:

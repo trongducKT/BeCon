@@ -20,6 +20,10 @@ _REFERENCE_POINT_REGISTRY: dict[str, tuple[float, ...]] = {
     "minecart": (-1.0, -1.0, -200.0),
     "minecart-v0": (-1.0, -1.0, -200.0),
     "minecart-continuousproxy-v0": (-1.0, -1.0, -200.0),
+    "fruit-tree": (-1.0, -1.0, -1.0, -1.0, -1.0, -1.0),
+    "fruit-tree-v0": (-1.0, -1.0, -1.0, -1.0, -1.0, -1.0),
+    "fruit-tree-continuousproxy-v0": (-1.0, -1.0, -1.0, -1.0, -1.0, -1.0),
+    "fruittree-continuousproxy-v0": (-1.0, -1.0, -1.0, -1.0, -1.0, -1.0),
     "mo-supermariobros": (-100.0, -10.0, -100.0, -10.0, -10.0),
     "mo-supermario-v0": (-100.0, -10.0, -100.0, -10.0, -10.0),
     "mo-supermariobros-continuousproxy-v0": (-100.0, -10.0, -100.0, -10.0, -10.0),
@@ -31,7 +35,9 @@ _REFERENCE_POINT_REGISTRY: dict[str, tuple[float, ...]] = {
 
 _LUNAR_DIM_REGISTRY: dict[str, int] = {
     "mo-lunarlander-4d": 4,
+    "mo-lunar-lander-4d": 4,
     "mo-lunarlander-4d-v0": 4,
+    "mo-lunar-lander-4d-v0": 4,
     "mo-lunarlander-v0": 4,
     "mo-lunar-lander-v2": 4,
     "mo-lunarlander-5d": 5,

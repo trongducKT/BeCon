@@ -12,7 +12,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${ALGORITHMS:=becon cola q_pensieve cmorl}"
+: "${ALGORITHMS:=becon cola q_pensieve cmorl gpi_ls}"
 
 # display_name|reward_dim|becon_env|cola_env|q_pensieve_env|cmorl_env
 SPECS=(
@@ -64,6 +64,14 @@ for seed in $SEEDS; do
         exp_run_qpensieve "$qp_env" "$seed" "$output_root/q_pensieve" "$BUDGET" "$ACTION_COST_COEF"
       else
         exp_skip "locomotion" "$display_name" "q_pensieve" "no local runner mapping"
+      fi
+    fi
+
+    if exp_alg_enabled "gpi_ls"; then
+      if [[ "$becon_env" != "-" ]]; then
+        exp_run_gpils "$becon_env" "$reward_dim" "$seed" "$output_root/gpi_ls" "$BUDGET" "$ACTION_COST_COEF"
+      else
+        exp_skip "locomotion" "$display_name" "gpi_ls" "no local runner mapping"
       fi
     fi
 
