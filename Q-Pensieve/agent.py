@@ -32,6 +32,11 @@ from comparison.common import (
     write_eval_result,
     write_test_config,
 )
+from comparison.drift_eval import (
+    drift_eval_config_from_env,
+    drift_eval_test_config,
+    evaluate_observed_preference_story,
+)
 
 #PREF = [[0.9, 0.1], [0.8, 0.2], [0.7, 0.3], [0.6, 0.4], [0.5, 0.5], [0.4, 0.6], [0.3, 0.7], [0.2, 0.8],[0.1,0.9]]
 
@@ -127,6 +132,7 @@ class SacAgent:
                  eval_interval=1000, cuda=True, seed=0, cuda_device=0, q_frequency=1000, model_saved_step=100000,
                  save_interval=100000, eval_episodes=3, results_dir=None, comparison_budget=0.0, comparison_action_cost_coef=0.0):
         self.env = env
+        self.seed = int(seed)
         self.checkpoint_config = {
             "env_id": getattr(getattr(env, "spec", None), "id", "unknown"),
             "num_steps": int(num_steps),
@@ -283,6 +289,7 @@ class SacAgent:
         self.eval_episodes = eval_episodes
         self.comparison_budget = float(comparison_budget)
         self.comparison_action_cost_coef = float(comparison_action_cost_coef)
+        self.drift_eval_config = drift_eval_config_from_env(self.comparison_budget)
         self.model_saved_step = model_saved_step
         self._write_test_config()
 
@@ -358,17 +365,26 @@ class SacAgent:
         return default_preferences(self.reward_num)
 
     def _test_config_payload(self):
-        return build_test_config(
+        payload = build_test_config(
             env_id=self._env_id(),
             reward_dim=self.reward_num,
             eval_episodes=self.eval_episodes,
             budget=self.comparison_budget,
         )
+        if self.drift_eval_config.enabled:
+            payload.update(drift_eval_test_config(self.drift_eval_config))
+        return payload
 
     def _write_test_config(self):
         write_test_config(self.results_dir, self._test_config_payload())
 
     def _save_eval_result(self, step, preferences, objs, mean_costs, metrics):
+        extra = {}
+        story_eval = self._evaluate_drift_story(step)
+        if story_eval.get("metrics"):
+            metrics = dict(metrics)
+            metrics.update(story_eval["metrics"])
+            extra["story_eval"] = story_eval
         write_eval_result(
             self.results_dir,
             step,
@@ -377,6 +393,26 @@ class SacAgent:
             mean_costs,
             self._test_config_payload(),
             metrics,
+            extra=extra,
+        )
+
+    def _evaluate_drift_story(self, step):
+        del step
+        if not self.drift_eval_config.enabled or self.drift_eval_config.episodes <= 0:
+            return {"metrics": {}, "episodes": []}
+
+        def policy_fn(state, observed_preference, observed_budget):
+            del observed_budget
+            return self.exploit(state, observed_preference)
+
+        return evaluate_observed_preference_story(
+            env=self.env,
+            policy_fn=policy_fn,
+            reward_dim=int(self.reward_num),
+            env_id=self._env_id(),
+            seed=self.seed,
+            config=self.drift_eval_config,
+            action_cost_coef=self.comparison_action_cost_coef,
         )
 
     def _checkpoint_payload(self):

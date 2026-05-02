@@ -165,7 +165,11 @@ exp_run_becon_variant() {
   local constraint_coef="${BECON_CONSTRAINT_COEF:-0.5}"
   local memory_size="${BECON_MEMORY_SIZE:-1000000}"
   local start_steps="${BECON_START_STEPS:-10000}"
+  local updates_per_step="${BECON_UPDATES_PER_STEP:-1}"
   local batch_size="${BECON_BATCH_SIZE:-256}"
+  local actor_lr="${BECON_ACTOR_LR:-3e-4}"
+  local main_lr="${BECON_MAIN_LR:-3e-4}"
+  local entropy_coef="${BECON_ENTROPY_COEF:-0.2}"
   local log_interval="${BECON_LOG_INTERVAL:-1000}"
   local eval_preferences="${BECON_EVAL_PREFERENCES:-201}"
   local eval_preference_scheme="${BECON_EVAL_PREFERENCE_SCHEME:-cola}"
@@ -201,6 +205,76 @@ exp_run_becon_variant() {
     no_constraint_warmup)
       constraint_warmup_steps="0"
       ;;
+    discrete_no_cost)
+      use_feasibility=0
+      budget_utilization_coef="0.0"
+      constraint_warmup_steps="0"
+      constraint_coef="0.0"
+      ;;
+    discrete_plain)
+      intent_enabled=0
+      intent_mix="0.0"
+      intent_coef="0.0"
+      belief_kl_coef="0.0"
+      active_query_coef="0.0"
+      intent_transition_coef="0.0"
+      contrastive_coef="0.0"
+      use_feasibility=0
+      budget_utilization_coef="0.0"
+      constraint_warmup_steps="0"
+      constraint_coef="0.0"
+      preference_mode="episode"
+      preference_drift="0.0"
+      preference_observation_noise="0.0"
+      dynamic_budget="0"
+      budget_observation_delay="0"
+      budget_observation_noise="0.0"
+      disable_story_eval="1"
+      ;;
+    discrete_curriculum)
+      intent_enabled=0
+      intent_mix="0.0"
+      intent_coef="0.0"
+      belief_kl_coef="0.0"
+      active_query_coef="0.0"
+      intent_transition_coef="0.0"
+      contrastive_coef="0.0"
+      use_feasibility=0
+      budget_utilization_coef="0.0"
+      constraint_warmup_steps="0"
+      constraint_coef="0.0"
+      preference_mode="episode"
+      preference_drift="0.0"
+      preference_observation_noise="0.0"
+      dynamic_budget="0"
+      budget_observation_delay="0"
+      budget_observation_noise="0.0"
+      curriculum_prob="${BECON_DISCRETE_CURRICULUM_PROB:-0.5}"
+      curriculum_ucb_coef="${BECON_DISCRETE_CURRICULUM_UCB_COEF:-1.0}"
+      disable_story_eval="1"
+      ;;
+    discrete_updates2_low_entropy)
+      intent_enabled=0
+      intent_mix="0.0"
+      intent_coef="0.0"
+      belief_kl_coef="0.0"
+      active_query_coef="0.0"
+      intent_transition_coef="0.0"
+      contrastive_coef="0.0"
+      use_feasibility=0
+      budget_utilization_coef="0.0"
+      constraint_warmup_steps="0"
+      constraint_coef="0.0"
+      preference_mode="episode"
+      preference_drift="0.0"
+      preference_observation_noise="0.0"
+      dynamic_budget="0"
+      budget_observation_delay="0"
+      budget_observation_noise="0.0"
+      updates_per_step="${BECON_DISCRETE_UPDATES_PER_STEP:-2}"
+      entropy_coef="${BECON_DISCRETE_ENTROPY_COEF:-0.05}"
+      disable_story_eval="1"
+      ;;
     *)
       echo "Unknown BECON variant '$variant'." >&2
       return 1
@@ -218,6 +292,10 @@ exp_run_becon_variant() {
     --memory-size "$memory_size"
     --batch-size "$batch_size"
     --start-steps "$start_steps"
+    --updates-per-step "$updates_per_step"
+    --actor-lr "$actor_lr"
+    --main-lr "$main_lr"
+    --entropy-coef "$entropy_coef"
     --eval-interval "$EVAL_INTERVAL"
     --save-interval "$SAVE_INTERVAL"
     --eval-episodes "$EVAL_EPISODES"

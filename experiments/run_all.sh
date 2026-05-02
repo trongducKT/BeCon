@@ -6,20 +6,23 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 for group in $RUN_GROUPS; do
   case "$group" in
-    locomotion|discrete|building|ablation|arch_ablation|hidden_intent)
+    locomotion|discrete|building|ablation|arch_ablation|hidden_intent|drift_comparison)
       ;;
     *)
-      echo "Unknown group '$group'. Expected one of: locomotion discrete building ablation arch_ablation hidden_intent." >&2
+      echo "Unknown group '$group'. Expected one of: locomotion discrete building ablation arch_ablation hidden_intent drift_comparison." >&2
       exit 1
       ;;
   esac
 
   echo "=== [run_all] group=$group ==="
-  if [[ "$group" == "hidden_intent" ]]; then
-    bash "$REPO_ROOT/experiments/run_hidden_intent_inference.sh"
-  else
-    bash "$REPO_ROOT/experiments/run_${group}.sh"
-  fi
+  case "$group" in
+    hidden_intent)
+      bash "$REPO_ROOT/experiments/run_hidden_intent_inference.sh"
+      ;;
+    *)
+      bash "$REPO_ROOT/experiments/run_${group}.sh"
+      ;;
+  esac
 done
 
 echo "[run_all] complete"

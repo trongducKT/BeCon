@@ -84,6 +84,15 @@ This directory now contains grouped benchmark runners instead of the old
   `belief_feasible` model against `observed_only`, `no_history_belief`, and
   `no_feasibility`, then writes `hidden_intent_summary.*` under the result root.
 
+- `run_drift_comparison.sh`
+  Runs the drift comparison suite on:
+  `MO-HalfCheetah-2d`, `MO-Ant-3d`, `MO-Ant-4d`, and
+  `MO-HalfCheetah-5d`. BECON is launched with the hidden-intent/drift setting,
+  while the shared baseline runners are executed from the same script for a
+  single result tree. The shared drift-story evaluator is enabled for COLA,
+  Q-Pensieve, and GPI-LS; C-MORL keeps the standardized static comparison
+  metrics. The script writes `drift_comparison_summary.*` under the result root.
+
 - `run_all.sh`
   Master runner that executes selected groups in sequence.
 
@@ -122,6 +131,7 @@ Default output roots:
 - `comparison_runs/selected_ablation`
 - `comparison_runs/selected_arch_ablation`
 - `comparison_runs/hidden_intent_inference`
+- `comparison_runs/drift_comparison`
 - `comparison_runs/selected_sensitivity`
 
 ## Examples
@@ -208,6 +218,12 @@ Run all selected sensitivity studies:
 
 ```bash
 bash experiments/run_selected_sensitivity.sh
+```
+
+Run the 4-environment drift comparison:
+
+```bash
+bash experiments/run_drift_comparison.sh
 ```
 
 Run only the history-length sensitivity study:

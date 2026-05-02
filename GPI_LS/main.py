@@ -43,6 +43,11 @@ from comparison.common import (
     write_eval_result,
     write_test_config,
 )
+from comparison.drift_eval import (
+    drift_eval_config_from_env,
+    drift_eval_test_config,
+    evaluate_observed_preference_story,
+)
 
 
 def _parse_bool(value: str | bool) -> bool:
@@ -370,6 +375,9 @@ def main() -> None:
         **device_payload,
         "seed": args.seed,
     }
+    drift_eval_config = drift_eval_config_from_env(args.budget)
+    if drift_eval_config.enabled:
+        config_payload.update(drift_eval_test_config(drift_eval_config))
     with open(output_dir / "run_config.json", "w", encoding="utf-8") as handle:
         json.dump(config_payload, handle, indent=2)
 
@@ -385,6 +393,8 @@ def main() -> None:
     )
     test_config["reference_point"] = ref_point.tolist()
     test_config["eval_preferences"] = int(len(preferences))
+    if drift_eval_config.enabled:
+        test_config.update(drift_eval_test_config(drift_eval_config))
     write_test_config(output_dir, test_config)
     write_test_config(results_dir, test_config)
 
@@ -426,6 +436,18 @@ def main() -> None:
             "algorithm": f"gpi_ls_{algorithm_kind}",
             "run_config": config_payload,
         }
+        story_eval = evaluate_observed_preference_story(
+            env=eval_env,
+            policy_fn=lambda obs, observed_pref, observed_budget: agent.eval(obs, observed_pref),
+            reward_dim=reward_dim,
+            env_id=args.env_id,
+            seed=args.seed,
+            config=drift_eval_config,
+            action_cost_coef=args.action_cost_coef,
+        )
+        if story_eval.get("metrics"):
+            eval_metrics.update(story_eval["metrics"])
+            eval_extra["story_eval"] = story_eval
         np.save(summary_dir / f"objs_{step}.npy", eval_returns)
         write_eval_result(output_dir, step, preferences, eval_returns, eval_costs, test_config, eval_metrics, extra=eval_extra)
         write_eval_result(results_dir, step, preferences, eval_returns, eval_costs, test_config, eval_metrics, extra=eval_extra)
