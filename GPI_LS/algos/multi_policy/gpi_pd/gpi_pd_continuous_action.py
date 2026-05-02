@@ -2,7 +2,7 @@
 import os
 import random
 from itertools import chain
-from typing import List, Optional, Union
+from typing import Callable, List, Optional, Union
 
 import gymnasium
 import numpy as np
@@ -34,6 +34,7 @@ from algos.multi_policy.gpi_pd.progress import (
     format_weight,
     log_progress,
     progress_interval,
+    summarize_front_metrics,
 )
 
 
@@ -703,6 +704,9 @@ class GPIPDContinuousAction(MOAgent, MOPolicy):
         timesteps_per_iter: int = 10000,
         eval_mo_freq: int = 10000,
         checkpoints: bool = False,
+        save_freq: int = 0,
+        periodic_eval_fn: Optional[Callable[[int], dict[str, float]]] = None,
+        checkpoint_fn: Optional[Callable[[int], None]] = None,
         verbose: bool = False,
         test_generalization: bool = False,
     ):
@@ -720,6 +724,9 @@ class GPIPDContinuousAction(MOAgent, MOPolicy):
             timesteps_per_iter (int): Number of timesteps to train the agent for each iteration.
             eval_mo_freq (int): Number of timesteps between multi-objective evaluations.
             checkpoints (bool): Whether to save checkpoints.
+            save_freq (int): Number of timesteps between BECON-style checkpoints.
+            periodic_eval_fn: Optional callback that evaluates and writes BECON-style eval logs.
+            checkpoint_fn: Optional callback that writes BECON-style checkpoints.
             verbose (bool): whether to print the episode info.
             test_generalization (bool): Whether to test generalizability of the model.
         """
@@ -829,30 +836,75 @@ class GPIPDContinuousAction(MOAgent, MOPolicy):
                 f"queue_size={len(linear_support.queue)}"
             )
 
-            if self.log and self.global_step % eval_mo_freq == 0:
-                # Evaluation
-                if test_generalization:
-                    eval_env.eval(self, ref_point=ref_point, reward_dim=self.reward_dim, global_step=self.global_step)
-                else:
-                    gpi_returns_test_tasks = [
-                        policy_evaluation_mo(self, eval_env, ew, rep=num_eval_episodes_for_front)[3] for ew in eval_weights
-                    ]
-                    log_all_multi_policy_metrics(
-                        current_front=gpi_returns_test_tasks,
-                        hv_ref_point=ref_point,
-                        reward_dim=self.reward_dim,
-                        global_step=self.global_step,
-                        n_sample_weights=num_eval_weights_for_eval,
-                        ref_front=known_pareto_front,
+            if eval_mo_freq > 0 and self.global_step % eval_mo_freq == 0:
+                log_progress(
+                    f"[continuous][iter {iter}/{max_iter}] periodic_eval_start "
+                    f"global_step={self.global_step} eval_interval={eval_mo_freq} "
+                    f"weights={len(eval_weights)} episodes={num_eval_episodes_for_front}"
+                )
+                if periodic_eval_fn is not None:
+                    metrics = periodic_eval_fn(self.global_step)
+                    log_progress(
+                        f"[continuous][iter {iter}/{max_iter}] periodic_eval_written "
+                        f"global_step={self.global_step} hv={metrics.get('hv', 0.0):.6g} "
+                        f"ut={metrics.get('ut', 0.0):.6g} feasible_hv={metrics.get('feasible_hv', 0.0):.6g}"
                     )
+                elif test_generalization:
+                    if self.log:
+                        eval_env.eval(self, ref_point=ref_point, reward_dim=self.reward_dim, global_step=self.global_step)
+                    else:
+                        log_progress(
+                            f"[continuous][iter {iter}/{max_iter}] periodic_eval_skipped "
+                            "test_generalization requires the evaluator logger"
+                        )
+                else:
+                    gpi_returns_test_tasks = []
+                    eval_log_interval = max(1, len(eval_weights) // 5)
+                    for eval_index, ew in enumerate(eval_weights, start=1):
+                        if eval_index == 1 or eval_index == len(eval_weights) or eval_index % eval_log_interval == 0:
+                            log_progress(
+                                f"[continuous][iter {iter}/{max_iter}] periodic_eval "
+                                f"{eval_index}/{len(eval_weights)} weight={format_weight(ew)}"
+                            )
+                        gpi_returns_test_tasks.append(
+                            policy_evaluation_mo(self, eval_env, ew, rep=num_eval_episodes_for_front)[3]
+                        )
                     # This is the EU computed in the paper
                     mean_gpi_returns_test_tasks = np.mean(
                         [np.dot(ew, q) for ew, q in zip(eval_weights, gpi_returns_test_tasks)], axis=0
                     )
-                    wandb.log({"eval/Mean Utility - GPI": mean_gpi_returns_test_tasks, "iteration": iter})
+                    metrics = summarize_front_metrics(
+                        current_front=gpi_returns_test_tasks,
+                        ref_point=ref_point,
+                        reward_dim=self.reward_dim,
+                        n_sample_weights=num_eval_weights_for_eval,
+                    )
+                    log_progress(
+                        f"[continuous][iter {iter}/{max_iter}] periodic_eval_done "
+                        f"global_step={self.global_step} "
+                        f"hypervolume={metrics['hypervolume']:.6g} eum={metrics['eum']:.6g} "
+                        f"sparsity={metrics['sparsity']:.6g} cardinality={metrics['cardinality']:.0f} "
+                        f"mean_utility_gpi={float(mean_gpi_returns_test_tasks):.6g}"
+                    )
+                    if self.log:
+                        log_all_multi_policy_metrics(
+                            current_front=gpi_returns_test_tasks,
+                            hv_ref_point=ref_point,
+                            reward_dim=self.reward_dim,
+                            global_step=self.global_step,
+                            n_sample_weights=num_eval_weights_for_eval,
+                            ref_front=known_pareto_front,
+                        )
+                        wandb.log({"eval/Mean Utility - GPI": mean_gpi_returns_test_tasks, "iteration": iter})
 
             # Checkpoint
-            if checkpoints:
+            if save_freq > 0 and self.global_step % save_freq == 0:
+                if checkpoint_fn is not None:
+                    checkpoint_fn(self.global_step)
+                elif checkpoints:
+                    self.save(filename=f"GPI-PD {weight_selection_algo} iter={iter}", save_replay_buffer=False)
+                log_progress(f"[continuous][iter {iter}/{max_iter}] checkpoint_saved")
+            elif checkpoints:
                 self.save(filename=f"GPI-PD {weight_selection_algo} iter={iter}", save_replay_buffer=False)
                 log_progress(f"[continuous][iter {iter}/{max_iter}] checkpoint_saved")
 

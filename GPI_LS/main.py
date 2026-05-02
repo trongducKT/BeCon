@@ -260,12 +260,43 @@ def choose_algorithm(env, requested: str) -> str:
     return "continuous"
 
 
+def save_checkpoint_like_becon(agent, output_dir: Path, model_dir: Path, step: int, config_payload: dict[str, Any]) -> None:
+    checkpoint = {
+        "algorithm": config_payload["algorithm"],
+        "config": config_payload,
+        "step": int(step),
+        "global_step": int(getattr(agent, "global_step", step)),
+        "episodes": int(getattr(agent, "num_episodes", 0)),
+        "total_updates": int(getattr(agent, "_n_updates", 0)),
+        "weight_support": getattr(agent, "weight_support", []),
+        "q_nets": [net.state_dict() for net in getattr(agent, "q_nets", [])],
+        "target_q_nets": [net.state_dict() for net in getattr(agent, "target_q_nets", [])],
+        "q_optimizer": getattr(getattr(agent, "q_optim", None), "state_dict", lambda: None)(),
+    }
+    if hasattr(agent, "policy"):
+        checkpoint["policy"] = agent.policy.state_dict()
+    if hasattr(agent, "target_policy"):
+        checkpoint["target_policy"] = agent.target_policy.state_dict()
+    if hasattr(agent, "policy_optim"):
+        checkpoint["policy_optimizer"] = agent.policy_optim.state_dict()
+
+    for path in (
+        output_dir / f"checkpoint_{step}.pt",
+        model_dir / f"checkpoint_{step}.pt",
+    ):
+        th.save(checkpoint, path)
+    log_progress(f"[save] checkpoint_step={step} output={model_dir / f'checkpoint_{step}.pt'}")
+
+
 def main() -> None:
     args = parse_args()
     output_dir = Path(args.output_dir).expanduser().resolve()
+    logs_dir = output_dir / "logs"
+    model_dir = logs_dir / "model"
+    summary_dir = logs_dir / "summary"
     results_dir = output_dir / "results"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    results_dir.mkdir(parents=True, exist_ok=True)
+    for directory in (output_dir, logs_dir, model_dir, summary_dir, results_dir):
+        directory.mkdir(parents=True, exist_ok=True)
 
     train_env = make_env(args.env_id)
     eval_env = make_env(args.env_id)
@@ -369,6 +400,38 @@ def main() -> None:
         f"hyperparams batch_size={args.batch_size} learning_starts={args.learning_starts} "
         f"buffer_size={args.buffer_size} gradient_updates={args.gradient_updates} net_arch={args.net_arch}"
     )
+
+    def write_eval_like_becon(step: int) -> dict[str, float]:
+        log_progress(
+            f"[eval] step={step} start preferences={len(preferences)} "
+            f"eval_episodes={args.eval_episodes} action_cost_coef={args.action_cost_coef}"
+        )
+        eval_returns, eval_costs = evaluate_agent(
+            agent,
+            eval_env,
+            preferences=preferences,
+            eval_episodes=args.eval_episodes,
+            action_cost_coef=args.action_cost_coef,
+            seed=args.seed + 2000 + int(step),
+        )
+        eval_metrics = summarize_eval(
+            returns=eval_returns,
+            preferences=preferences,
+            mean_costs=eval_costs,
+            budget=args.budget,
+            env_id=args.env_id,
+            reference_point=ref_point,
+        )
+        eval_extra = {
+            "algorithm": f"gpi_ls_{algorithm_kind}",
+            "run_config": config_payload,
+        }
+        np.save(summary_dir / f"objs_{step}.npy", eval_returns)
+        write_eval_result(output_dir, step, preferences, eval_returns, eval_costs, test_config, eval_metrics, extra=eval_extra)
+        write_eval_result(results_dir, step, preferences, eval_returns, eval_costs, test_config, eval_metrics, extra=eval_extra)
+        log_progress(f"[eval] step={step} {json.dumps(eval_metrics, sort_keys=True)}")
+        return eval_metrics
+
     agent.train(
         total_timesteps=args.total_steps,
         eval_env=eval_env,
@@ -380,35 +443,14 @@ def main() -> None:
         timesteps_per_iter=timesteps_per_iter,
         eval_mo_freq=args.eval_interval,
         checkpoints=args.checkpoints,
+        save_freq=args.save_interval,
+        periodic_eval_fn=write_eval_like_becon,
+        checkpoint_fn=lambda step: save_checkpoint_like_becon(agent, output_dir, model_dir, step, config_payload),
         test_generalization=False,
     )
 
-    log_progress(
-        f"[eval] start preferences={len(preferences)} eval_episodes={args.eval_episodes} "
-        f"action_cost_coef={args.action_cost_coef}"
-    )
-    returns, mean_costs = evaluate_agent(
-        agent,
-        eval_env,
-        preferences=preferences,
-        eval_episodes=args.eval_episodes,
-        action_cost_coef=args.action_cost_coef,
-        seed=args.seed + 2000,
-    )
-    metrics = summarize_eval(
-        returns=returns,
-        preferences=preferences,
-        mean_costs=mean_costs,
-        budget=args.budget,
-        env_id=args.env_id,
-        reference_point=ref_point,
-    )
-    extra = {
-        "algorithm": f"gpi_ls_{algorithm_kind}",
-        "run_config": config_payload,
-    }
-    write_eval_result(output_dir, args.total_steps, preferences, returns, mean_costs, test_config, metrics, extra=extra)
-    write_eval_result(results_dir, args.total_steps, preferences, returns, mean_costs, test_config, metrics, extra=extra)
+    metrics = write_eval_like_becon(args.total_steps)
+    save_checkpoint_like_becon(agent, output_dir, model_dir, args.total_steps, config_payload)
     log_progress(f"final_metrics={json.dumps(metrics, sort_keys=True)}")
 
     train_env.close()

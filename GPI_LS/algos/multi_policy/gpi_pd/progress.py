@@ -7,6 +7,10 @@ from typing import Any
 import numpy as np
 import torch as th
 
+from mo_utils.pareto import filter_pareto_dominated
+from mo_utils.performance_indicators import cardinality, expected_utility, hypervolume, sparsity
+from mo_utils.weights import equally_spaced_weights
+
 
 def log_progress(message: str) -> None:
     """Print a GPI-LS progress line immediately."""
@@ -36,3 +40,31 @@ def progress_interval(total_timesteps: int, eval_freq: int | None = None) -> int
     if eval_freq is not None and eval_freq > 0:
         interval = min(interval, int(eval_freq))
     return max(1, interval)
+
+
+def summarize_front_metrics(
+    current_front: list[np.ndarray],
+    ref_point: np.ndarray,
+    reward_dim: int,
+    n_sample_weights: int,
+) -> dict[str, float]:
+    """Compute front metrics for terminal progress logs without requiring wandb."""
+    filtered_front = list(filter_pareto_dominated(current_front))
+    if not filtered_front:
+        return {
+            "hypervolume": 0.0,
+            "sparsity": 0.0,
+            "eum": 0.0,
+            "cardinality": 0.0,
+        }
+    return {
+        "hypervolume": float(hypervolume(ref_point, filtered_front)),
+        "sparsity": float(sparsity(filtered_front)),
+        "eum": float(
+            expected_utility(
+                filtered_front,
+                weights_set=equally_spaced_weights(reward_dim, n_sample_weights),
+            )
+        ),
+        "cardinality": float(cardinality(filtered_front)),
+    }
