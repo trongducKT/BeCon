@@ -23,6 +23,7 @@ os.environ.setdefault("WANDB_SILENT", "true")
 os.environ.setdefault("WANDB_CONSOLE", "off")
 
 import gymnasium as gym
+import torch as th
 from gymnasium.spaces import Box, Discrete, MultiBinary
 
 try:
@@ -32,6 +33,7 @@ except ModuleNotFoundError:  # pragma: no cover - dependency check reports this 
 
 from algos.multi_policy.gpi_pd.gpi_pd import GPILS
 from algos.multi_policy.gpi_pd.gpi_pd_continuous_action import GPILSContinuousAction
+from algos.multi_policy.gpi_pd.progress import describe_device, format_weight, log_progress
 from comparison.common import (
     build_test_config,
     compute_action_cost,
@@ -207,6 +209,7 @@ def extract_step_cost(action, info: dict[str, Any] | None, action_cost_coef: flo
 def evaluate_agent(agent, env, preferences: np.ndarray, eval_episodes: int, action_cost_coef: float, seed: int):
     returns = np.zeros((len(preferences), agent.reward_dim), dtype=np.float32)
     mean_costs = np.zeros((len(preferences),), dtype=np.float32)
+    eval_progress_interval = max(1, len(preferences) // 10)
     max_episode_steps = int(
         getattr(env, "_max_episode_steps", 0)
         or getattr(getattr(env, "spec", None), "max_episode_steps", 0)
@@ -218,6 +221,15 @@ def evaluate_agent(agent, env, preferences: np.ndarray, eval_episodes: int, acti
         agent.set_weight_support([preferences[0]])
 
     for pref_index, preference in enumerate(preferences):
+        if (
+            pref_index == 0
+            or pref_index + 1 == len(preferences)
+            or (pref_index + 1) % eval_progress_interval == 0
+        ):
+            log_progress(
+                f"[eval] preference={pref_index + 1}/{len(preferences)} "
+                f"weight={format_weight(preference)} episodes={eval_episodes}"
+            )
         pref_return = np.zeros((agent.reward_dim,), dtype=np.float32)
         pref_cost = 0.0
         for episode in range(eval_episodes):
@@ -305,6 +317,13 @@ def main() -> None:
             final_epsilon=args.final_epsilon,
         )
 
+    resolved_device = str(agent.device)
+    device_payload = {
+        "requested_device": args.device,
+        "resolved_device": resolved_device,
+        "cuda_available": bool(th.cuda.is_available()),
+        "cuda_device_count": int(th.cuda.device_count()),
+    }
     config_payload = {
         "env_id": args.env_id,
         "reward_dim": reward_dim,
@@ -317,6 +336,7 @@ def main() -> None:
         "action_cost_coef": args.action_cost_coef,
         "reference_point": ref_point.tolist(),
         "device": args.device,
+        **device_payload,
         "seed": args.seed,
     }
     with open(output_dir / "run_config.json", "w", encoding="utf-8") as handle:
@@ -337,9 +357,17 @@ def main() -> None:
     write_test_config(output_dir, test_config)
     write_test_config(results_dir, test_config)
 
-    print(
-        f"[gpi_ls] env={args.env_id} reward_dim={reward_dim} "
-        f"kind={algorithm_kind} total_steps={args.total_steps} output={output_dir}"
+    log_progress(
+        f"env={args.env_id} reward_dim={reward_dim} kind={algorithm_kind} "
+        f"total_steps={args.total_steps} timesteps_per_iter={timesteps_per_iter} output={output_dir}"
+    )
+    log_progress(
+        f"device requested={args.device} resolved={describe_device(agent.device)} "
+        f"cuda_available={device_payload['cuda_available']} cuda_device_count={device_payload['cuda_device_count']}"
+    )
+    log_progress(
+        f"hyperparams batch_size={args.batch_size} learning_starts={args.learning_starts} "
+        f"buffer_size={args.buffer_size} gradient_updates={args.gradient_updates} net_arch={args.net_arch}"
     )
     agent.train(
         total_timesteps=args.total_steps,
@@ -355,6 +383,10 @@ def main() -> None:
         test_generalization=False,
     )
 
+    log_progress(
+        f"[eval] start preferences={len(preferences)} eval_episodes={args.eval_episodes} "
+        f"action_cost_coef={args.action_cost_coef}"
+    )
     returns, mean_costs = evaluate_agent(
         agent,
         eval_env,
@@ -377,7 +409,7 @@ def main() -> None:
     }
     write_eval_result(output_dir, args.total_steps, preferences, returns, mean_costs, test_config, metrics, extra=extra)
     write_eval_result(results_dir, args.total_steps, preferences, returns, mean_costs, test_config, metrics, extra=extra)
-    print(f"[gpi_ls] final_metrics={json.dumps(metrics, sort_keys=True)}")
+    log_progress(f"final_metrics={json.dumps(metrics, sort_keys=True)}")
 
     train_env.close()
     eval_env.close()

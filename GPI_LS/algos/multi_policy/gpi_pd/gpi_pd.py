@@ -36,6 +36,12 @@ from mo_utils.utils import linearly_decaying_value, unique_tol
 from mo_utils.weights import equally_spaced_weights
 from morl_generalization.generalization_evaluator import MORLGeneralizationEvaluator
 from algos.multi_policy.linear_support.linear_support import LinearSupport
+from algos.multi_policy.gpi_pd.progress import (
+    describe_device,
+    format_weight,
+    log_progress,
+    progress_interval,
+)
 
 
 class QNet(nn.Module):
@@ -791,10 +797,24 @@ class GPIPD(MOPolicy, MOAgent):
             self.learning_starts = self.global_step
 
         if self.per and len(self.replay_buffer) > 0:
+            log_progress(
+                f"[discrete][train_iteration] resetting_priorities buffer={len(self.replay_buffer)} "
+                f"weight={format_weight(weight)}"
+            )
             self._reset_priorities(tensor_w)
 
+        iteration_start_step = self.global_step
+        iteration_start_episodes = self.num_episodes
+        step_log_interval = progress_interval(total_timesteps, eval_freq)
+        learning_started_logged = self.global_step >= self.learning_starts
+        log_progress(
+            f"[discrete][train_iteration] start steps={total_timesteps} global_step={self.global_step} "
+            f"weight={format_weight(weight)} support_size={len(weight_support)} "
+            f"learning_starts={self.learning_starts} device={describe_device(self.device)}"
+        )
+
         obs, info = self.env.reset()
-        for _ in range(1, total_timesteps + 1):
+        for local_step in range(1, total_timesteps + 1):
             self.global_step += 1
 
             if self.global_step < self.learning_starts:
@@ -825,6 +845,13 @@ class GPIPD(MOPolicy, MOAgent):
 
                 self.update(tensor_w)
 
+            if not learning_started_logged and self.global_step >= self.learning_starts:
+                log_progress(
+                    f"[discrete][train_iteration] learning_started global_step={self.global_step} "
+                    f"buffer={len(self.replay_buffer)}"
+                )
+                learning_started_logged = True
+
             if eval_env is not None and self.log and self.global_step % eval_freq == 0:
                 if not test_generalization:
                     self.policy_eval(eval_env, weights=weight, log=self.log)
@@ -833,6 +860,14 @@ class GPIPD(MOPolicy, MOAgent):
                     plot = visualize_eval(self, eval_env, self.dynamics, weight, compound=False, horizon=1000)
                     wandb.log({"dynamics/predictions": wandb.Image(plot), "global_step": self.global_step})
                     plot.close()
+
+            if local_step == 1 or local_step == total_timesteps or local_step % step_log_interval == 0:
+                phase = "warmup" if self.global_step < self.learning_starts else "learning"
+                log_progress(
+                    f"[discrete][train_iteration] progress step={local_step}/{total_timesteps} "
+                    f"global_step={self.global_step} phase={phase} episodes={self.num_episodes} "
+                    f"buffer={len(self.replay_buffer)} epsilon={self.epsilon:.4f}"
+                )
 
             if terminated or truncated:
                 obs, _ = self.env.reset()
@@ -850,6 +885,12 @@ class GPIPD(MOPolicy, MOAgent):
                     tensor_w = th.tensor(weight).float().to(self.device)
             else:
                 obs = next_obs
+
+        log_progress(
+            f"[discrete][train_iteration] done added_steps={self.global_step - iteration_start_step} "
+            f"added_episodes={self.num_episodes - iteration_start_episodes} "
+            f"global_step={self.global_step} buffer={len(self.replay_buffer)}"
+        )
 
     def train(
         self,
@@ -905,7 +946,17 @@ class GPIPD(MOPolicy, MOAgent):
 
         eval_weights = equally_spaced_weights(self.reward_dim, n=num_eval_weights_for_front)
 
+        log_progress(
+            f"[discrete] train_start total_timesteps={total_timesteps} "
+            f"planned_timesteps={max_iter * timesteps_per_iter} timesteps_per_iter={timesteps_per_iter} "
+            f"max_iter={max_iter} eval_mo_freq={eval_mo_freq} device={describe_device(self.device)}"
+        )
+        completed_iters = 0
         for iter in range(1, max_iter + 1):
+            log_progress(
+                f"[discrete][iter {iter}/{max_iter}] selecting_weight global_step={self.global_step} "
+                f"ccs_size={len(linear_support.ccs)} queue_size={len(linear_support.queue)}"
+            )
             if weight_selection_algo == "ols" or weight_selection_algo == "gpi-ls":
                 if weight_selection_algo == "gpi-ls":
                     self.set_weight_support(linear_support.get_weight_support())
@@ -916,19 +967,31 @@ class GPIPD(MOPolicy, MOAgent):
                     w = linear_support.next_weight(algo="ols")
 
                 if w is None:
+                    log_progress(f"[discrete][iter {iter}/{max_iter}] no_weight_remaining stopping")
                     break
             else:
                 raise ValueError(f"Unknown algorithm {weight_selection_algo}.")
 
-            print("Next weight vector:", w)
+            log_progress(f"[discrete][iter {iter}/{max_iter}] selected_weight={format_weight(w)}")
             weight_history.append(w)
             if weight_selection_algo == "gpi-ls":
-                M = linear_support.get_weight_support() + linear_support.get_corner_weights(top_k=4) + [w]
+                weight_support = linear_support.get_weight_support()
+                corner_weights = linear_support.get_corner_weights(top_k=4)
+                M = weight_support + corner_weights + [w]
             elif weight_selection_algo == "ols":
-                M = linear_support.get_weight_support() + [w]
+                weight_support = linear_support.get_weight_support()
+                corner_weights = []
+                M = weight_support + [w]
             else:
                 M = None
 
+            log_progress(
+                f"[discrete][iter {iter}/{max_iter}] train_iteration_start timesteps={timesteps_per_iter} "
+                f"expanded_support_size={len(M)} weight_support_size={len(weight_support)} "
+                f"corner_weights={len(corner_weights)} global_step={self.global_step}"
+            )
+            iter_start_step = self.global_step
+            iter_start_episodes = self.num_episodes
             self.train_iteration(
                 total_timesteps=timesteps_per_iter,
                 weight=w,
@@ -941,14 +1004,37 @@ class GPIPD(MOPolicy, MOAgent):
                 verbose=verbose,
                 test_generalization=test_generalization,
             )
+            log_progress(
+                f"[discrete][iter {iter}/{max_iter}] train_iteration_done "
+                f"added_steps={self.global_step - iter_start_step} "
+                f"added_episodes={self.num_episodes - iter_start_episodes} "
+                f"global_step={self.global_step} buffer={len(self.replay_buffer)}"
+            )
 
             if weight_selection_algo == "ols":
+                log_progress(
+                    f"[discrete][iter {iter}/{max_iter}] linear_support_eval 1/1 "
+                    f"weight={format_weight(w)} episodes={num_eval_episodes_for_front}"
+                )
                 value = policy_evaluation_mo(self, eval_env, w, rep=num_eval_episodes_for_front)[3]
                 linear_support.add_solution(value, w)
             elif weight_selection_algo == "gpi-ls":
-                for wcw in M:
+                log_progress(
+                    f"[discrete][iter {iter}/{max_iter}] linear_support_eval_start "
+                    f"weights={len(M)} episodes={num_eval_episodes_for_front}"
+                )
+                for weight_index, wcw in enumerate(M, start=1):
+                    log_progress(
+                        f"[discrete][iter {iter}/{max_iter}] linear_support_eval "
+                        f"{weight_index}/{len(M)} weight={format_weight(wcw)}"
+                    )
                     n_value = policy_evaluation_mo(self, eval_env, wcw, rep=num_eval_episodes_for_front)[3]
                     linear_support.add_solution(n_value, wcw)
+            log_progress(
+                f"[discrete][iter {iter}/{max_iter}] linear_support_updated "
+                f"ccs_size={len(linear_support.ccs)} weight_support_size={len(linear_support.weight_support)} "
+                f"queue_size={len(linear_support.queue)}"
+            )
 
             if self.log and self.global_step % eval_mo_freq == 0:
                 # Evaluation
@@ -974,9 +1060,17 @@ class GPIPD(MOPolicy, MOAgent):
 
             if checkpoints:
                 self.save(filename=f"GPI-PD {weight_selection_algo} iter={iter}", save_replay_buffer=False)
+                log_progress(f"[discrete][iter {iter}/{max_iter}] checkpoint_saved")
+
+            completed_iters = iter
 
         if self.log:
             self.close_wandb()
+        log_progress(
+            f"[discrete] train_complete completed_iters={completed_iters}/{max_iter} "
+            f"global_step={self.global_step} ccs_size={len(linear_support.ccs)} "
+            f"weight_support_size={len(linear_support.weight_support)}"
+        )
 
 
 class GPILS(GPIPD):
