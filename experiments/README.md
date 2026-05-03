@@ -93,6 +93,22 @@ This directory now contains grouped benchmark runners instead of the old
   Q-Pensieve, and GPI-LS; C-MORL keeps the standardized static comparison
   metrics. The script writes `drift_comparison_summary.*` under the result root.
 
+- `run_building_drift_comparison.sh`
+  Runs the same drift comparison protocol on the building benchmark
+  `Building-9d`. It keeps the building-specific BECON defaults from
+  `run_building.sh` (`history_length=4`, `eval_preferences=32`) while enabling
+  the shared drift-story evaluator for COLA, Q-Pensieve, and GPI-LS. C-MORL
+  keeps the standardized static comparison metrics. The script writes
+  `building_drift_comparison_summary.*` under the result root.
+
+- `eval_locomotion_checkpoints_drift.sh`
+  Runs drift-story evaluation only, without training, by loading checkpoints
+  produced by `run_locomotion.sh`. The default algorithms are `cola`,
+  `q_pensieve`, and `gpi_ls`; C-MORL is skipped because offline drift trajectory
+  evaluation is not wired for its archive outputs. The default source root is
+  `main_results/comparison_runs/main/locomotion` when available, otherwise
+  `comparison_runs/locomotion`.
+
 - `run_all.sh`
   Master runner that executes selected groups in sequence.
 
@@ -132,6 +148,8 @@ Default output roots:
 - `comparison_runs/selected_arch_ablation`
 - `comparison_runs/hidden_intent_inference`
 - `comparison_runs/drift_comparison`
+- `comparison_runs/building_drift_comparison`
+- `comparison_runs/drift_eval_from_locomotion`
 - `comparison_runs/selected_sensitivity`
 
 ## Examples
@@ -224,6 +242,18 @@ Run the 4-environment drift comparison:
 
 ```bash
 bash experiments/run_drift_comparison.sh
+```
+
+Run the building drift comparison:
+
+```bash
+bash experiments/run_building_drift_comparison.sh
+```
+
+Evaluate already trained locomotion checkpoints on the drift story setting:
+
+```bash
+bash experiments/eval_locomotion_checkpoints_drift.sh
 ```
 
 Run only the history-length sensitivity study:

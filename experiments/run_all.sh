@@ -6,10 +6,10 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 for group in $RUN_GROUPS; do
   case "$group" in
-    locomotion|discrete|building|ablation|arch_ablation|hidden_intent|drift_comparison)
+    locomotion|discrete|building|ablation|arch_ablation|hidden_intent|drift_comparison|building_drift_comparison)
       ;;
     *)
-      echo "Unknown group '$group'. Expected one of: locomotion discrete building ablation arch_ablation hidden_intent drift_comparison." >&2
+      echo "Unknown group '$group'. Expected one of: locomotion discrete building ablation arch_ablation hidden_intent drift_comparison building_drift_comparison." >&2
       exit 1
       ;;
   esac
