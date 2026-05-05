@@ -1,0 +1,12 @@
+scope,dataset,algorithm,mean_rank,rank_overall_in_dataset
+dataset,Building-9d,becon,1.25,1.0
+dataset,MO-Ant-2d,becon,1.25,1.0
+dataset,MO-Ant-3d,becon,1.25,1.0
+dataset,MO-Ant-4d,becon,1.5,1.0
+dataset,MO-Ant-5d,becon,1.25,1.0
+dataset,MO-HalfCheetah-2d,becon,1.5,1.0
+dataset,MO-HalfCheetah-5d,becon,1.0,1.0
+dataset,MO-Hopper-2d,q_pensieve,1.75,1.0
+dataset,MO-Humanoid,becon,1.25,1.0
+dataset,MO-Walker2d-3d,becon,1.75,1.0
+overall,ALL,becon,1.4,1.1

@@ -360,6 +360,8 @@ class BeliefConditionedConstrainedModel(nn.Module):
         num_cost_atoms: int = 51,
         cost_max: float = 1.0,
         cvar_alpha: float = 0.9,
+        dual_mode: str = "context",
+        fixed_dual_penalty: float = 1.0,
     ) -> None:
         super().__init__()
         self.state_dim = state_dim
@@ -378,6 +380,11 @@ class BeliefConditionedConstrainedModel(nn.Module):
         self.num_cost_atoms = num_cost_atoms
         self.cost_max = float(cost_max)
         self.cvar_alpha = float(cvar_alpha)
+        self.dual_mode = str(dual_mode)
+        self.fixed_dual_penalty = float(fixed_dual_penalty)
+        valid_dual_modes = {"context", "global", "budget", "belief", "fixed"}
+        if self.dual_mode not in valid_dual_modes:
+            raise ValueError(f"Unknown dual_mode={self.dual_mode!r}; expected one of {sorted(valid_dual_modes)}")
 
         self.encoder = SharedLatentEncoder(state_dim, latent_dim)
         self.dynamics = LatentDynamics(latent_dim, action_dim)
@@ -398,7 +405,14 @@ class BeliefConditionedConstrainedModel(nn.Module):
         actor_input_dim = latent_dim + reward_dim + budget_dim + intent_dim
         critic_input_dim = latent_dim + action_dim + reward_dim + budget_dim + intent_dim
         constraint_input_dim = latent_dim + action_dim + reward_dim + budget_dim + intent_dim
-        lagrange_input_dim = budget_dim + intent_dim
+        if self.dual_mode == "context":
+            lagrange_input_dim = budget_dim + intent_dim
+        elif self.dual_mode == "budget":
+            lagrange_input_dim = budget_dim
+        elif self.dual_mode == "belief":
+            lagrange_input_dim = intent_dim
+        else:
+            lagrange_input_dim = 0
         probe_input_dim = latent_dim + action_dim + reward_dim + budget_dim + intent_dim + 1
 
         self.policy_head = build_mlp(actor_input_dim, actor_hidden_dims, action_dim * 2, activation=nn.ELU)
@@ -406,7 +420,15 @@ class BeliefConditionedConstrainedModel(nn.Module):
         self.q2_head = build_mlp(critic_input_dim, critic_hidden_dims, reward_dim * num_atoms, activation=nn.ELU)
         # P3: distributional constraint head outputs num_cost_atoms logits
         self.constraint_head = build_mlp(constraint_input_dim, critic_hidden_dims, num_cost_atoms, activation=nn.ELU)
-        self.lagrange_head = build_mlp(lagrange_input_dim, critic_hidden_dims, 1, activation=nn.ELU)
+        self.lagrange_head = (
+            build_mlp(lagrange_input_dim, critic_hidden_dims, 1, activation=nn.ELU)
+            if lagrange_input_dim > 0
+            else None
+        )
+        if self.dual_mode == "global":
+            self.global_lagrange_logit = nn.Parameter(torch.zeros(1))
+        else:
+            self.register_parameter("global_lagrange_logit", None)
         self.context_preference_head = build_mlp(intent_dim, critic_hidden_dims, reward_dim, activation=nn.ELU)
         self.context_budget_head = build_mlp(intent_dim, critic_hidden_dims, 1, activation=nn.ELU)
         self.context_transition = build_mlp(intent_dim + history_feature_dim, critic_hidden_dims, intent_dim, activation=nn.ELU)
@@ -418,9 +440,10 @@ class BeliefConditionedConstrainedModel(nn.Module):
         self.budget_head = self.context_budget_head
         self.intent_transition = self.context_transition
 
-        for module in self.lagrange_head.modules():
-            if isinstance(module, nn.Linear):
-                nn.init.zeros_(module.bias)
+        if self.lagrange_head is not None:
+            for module in self.lagrange_head.modules():
+                if isinstance(module, nn.Linear):
+                    nn.init.zeros_(module.bias)
 
         # Q-value support
         support = torch.linspace(self.value_min, self.value_max, self.num_atoms)
@@ -655,9 +678,32 @@ class BeliefConditionedConstrainedModel(nn.Module):
         logits = self.constraint_distribution(latents, actions, preferences, budgets, intents=intents)
         return self.cvar_constraint(logits)
 
+    def lagrange_parameters(self) -> Iterable[nn.Parameter]:
+        if self.dual_mode == "global" and self.global_lagrange_logit is not None:
+            yield self.global_lagrange_logit
+        if self.lagrange_head is not None:
+            yield from self.lagrange_head.parameters()
+
     def lagrange(self, budgets: torch.Tensor, intents: torch.Tensor | None = None) -> torch.Tensor:
+        if self.dual_mode == "fixed":
+            return torch.full_like(budgets, self.fixed_dual_penalty)
+        if self.dual_mode == "global":
+            if self.global_lagrange_logit is None:
+                raise RuntimeError("global_lagrange_logit is not initialized for global dual mode.")
+            return F.softplus(self.global_lagrange_logit).view(1, 1).expand(budgets.shape[0], 1)
+        if self.lagrange_head is None:
+            raise RuntimeError(f"lagrange_head is not initialized for dual_mode={self.dual_mode!r}.")
+
         intents = self.zero_intent(budgets.shape[0], budgets.device, budgets.dtype) if intents is None else intents
-        return F.softplus(self.lagrange_head(torch.cat([budgets, intents], dim=-1)))
+        if self.dual_mode == "context":
+            inputs = torch.cat([budgets, intents], dim=-1)
+        elif self.dual_mode == "budget":
+            inputs = budgets
+        elif self.dual_mode == "belief":
+            inputs = intents
+        else:
+            raise RuntimeError(f"Unsupported dual_mode={self.dual_mode!r}.")
+        return F.softplus(self.lagrange_head(inputs))
 
     def frozen_copy(self) -> "BeliefConditionedConstrainedModel":
         replica = copy.deepcopy(self)

@@ -163,6 +163,8 @@ exp_run_becon_variant() {
   local budget_utilization_coef="${BECON_BUDGET_UTILIZATION_COEF:-0.2}"
   local budget_utilization_target="${BECON_BUDGET_UTILIZATION_TARGET:-0.9}"
   local constraint_coef="${BECON_CONSTRAINT_COEF:-0.5}"
+  local dual_mode="${BECON_DUAL_MODE:-context}"
+  local fixed_dual_penalty="${BECON_FIXED_DUAL_PENALTY:-1.0}"
   local memory_size="${BECON_MEMORY_SIZE:-1000000}"
   local start_steps="${BECON_START_STEPS:-10000}"
   local updates_per_step="${BECON_UPDATES_PER_STEP:-1}"
@@ -179,6 +181,21 @@ exp_run_becon_variant() {
 
   case "$variant" in
     becon|adaptive_becon|belief_feasible|full)
+      ;;
+    context_dual|full_context_dual)
+      dual_mode="context"
+      ;;
+    global_dual)
+      dual_mode="global"
+      ;;
+    budget_only_dual|budget_dual)
+      dual_mode="budget"
+      ;;
+    belief_only_dual|belief_dual)
+      dual_mode="belief"
+      ;;
+    no_dual|fixed_penalty|fixed_dual)
+      dual_mode="fixed"
       ;;
     observed_only|no_fusion)
       intent_mix="0.0"
@@ -328,6 +345,8 @@ exp_run_becon_variant() {
     --intent-coef "$intent_coef"
     --belief-kl-coef "$belief_kl_coef"
     --constraint-coef "$constraint_coef"
+    --dual-mode "$dual_mode"
+    --fixed-dual-penalty "$fixed_dual_penalty"
     --budget "$budget"
     --action-cost-coef "$action_cost_coef"
     --log-interval "$log_interval"

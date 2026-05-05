@@ -37,6 +37,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--constraint-warmup-steps", type=int, default=0, help="Linearly ramp constraint losses and dual updates over this many environment steps.")
     parser.add_argument("--budget-utilization-coef", type=float, default=0.0, help="Penalty weight for under-using the available budget on constrained tasks.")
     parser.add_argument("--budget-utilization-target", type=float, default=0.9, help="Target fraction of budget to utilize before underuse penalty is applied.")
+    parser.add_argument(
+        "--dual-mode",
+        choices=("context", "global", "budget", "belief", "fixed"),
+        default="context",
+        help="Lagrange multiplier parameterization for context-dependent dual ablations.",
+    )
+    parser.add_argument("--fixed-dual-penalty", type=float, default=1.0, help="Penalty value used when --dual-mode=fixed.")
     parser.add_argument("--num-atoms", type=int, default=51)
     parser.add_argument("--value-min", type=float, default=-500.0)
     parser.add_argument("--value-max", type=float, default=500.0)
@@ -129,6 +136,8 @@ def build_config(args: argparse.Namespace, device: str) -> TrainerConfig:
         constraint_warmup_steps=args.constraint_warmup_steps,
         budget_utilization_coef=args.budget_utilization_coef,
         budget_utilization_target=args.budget_utilization_target,
+        dual_mode=args.dual_mode,
+        fixed_dual_penalty=args.fixed_dual_penalty,
         num_atoms=args.num_atoms,
         value_min=args.value_min,
         value_max=args.value_max,

@@ -29,6 +29,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--eval-preferences", type=int, default=None)
     parser.add_argument("--output-dir", type=str, default=None, help="Directory for eval_step_<step>.json. Defaults to checkpoint run dir.")
     parser.add_argument("--step", type=int, default=None)
+    parser.add_argument("--results-only", action="store_true", help="Only write test_config.json and eval_step_<step>.json under <output-dir>/results.")
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--budget", type=float, default=None)
     parser.add_argument("--action-cost-coef", type=float, default=None)
@@ -100,7 +101,8 @@ def main() -> None:
     results_dir = output_dir / "results"
     logs_dir = output_dir / "logs"
     summary_dir = logs_dir / "summary"
-    for directory in (output_dir, results_dir, logs_dir, summary_dir):
+    directories = (results_dir,) if args.results_only else (output_dir, results_dir, logs_dir, summary_dir)
+    for directory in directories:
         directory.mkdir(parents=True, exist_ok=True)
 
     eval_env = make_env(env_id)
@@ -159,7 +161,8 @@ def main() -> None:
     drift_eval_config = drift_eval_config_from_env(budget)
     if drift_eval_config.enabled:
         test_config.update(drift_eval_test_config(drift_eval_config))
-    write_test_config(output_dir, test_config)
+    if not args.results_only:
+        write_test_config(output_dir, test_config)
     write_test_config(results_dir, test_config)
 
     returns, costs = evaluate_agent(
@@ -196,8 +199,9 @@ def main() -> None:
         extra["story_eval"] = story_eval
 
     step = int(args.step if args.step is not None else checkpoint.get("step", 0))
-    np.save(summary_dir / f"objs_{step}.npy", returns)
-    write_eval_result(output_dir, step, preferences, returns, costs, test_config, metrics, extra=extra)
+    if not args.results_only:
+        np.save(summary_dir / f"objs_{step}.npy", returns)
+        write_eval_result(output_dir, step, preferences, returns, costs, test_config, metrics, extra=extra)
     write_eval_result(results_dir, step, preferences, returns, costs, test_config, metrics, extra=extra)
     print(json.dumps(metrics, indent=2))
 

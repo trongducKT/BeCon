@@ -86,6 +86,8 @@ class TrainerConfig:
     constraint_warmup_steps: int = 0
     budget_utilization_coef: float = 0.0
     budget_utilization_target: float = 0.9
+    dual_mode: str = "context"
+    fixed_dual_penalty: float = 1.0
     num_atoms: int = 51
     value_min: float = -500.0
     value_max: float = 500.0
@@ -221,6 +223,8 @@ class LatentConstrainedMoETrainer:
             num_cost_atoms=config.num_cost_atoms,
             cost_max=config.cost_max,
             cvar_alpha=config.cvar_alpha,
+            dual_mode=config.dual_mode,
+            fixed_dual_penalty=config.fixed_dual_penalty,
         ).to(self.device)
 
         # P2: preference coverage curriculum buffer
@@ -258,7 +262,12 @@ class LatentConstrainedMoETrainer:
             self.main_params.extend(list(module.parameters()))
         self.main_optimizer = torch.optim.Adam(self.main_params, lr=config.main_lr)
         self.actor_optimizer = torch.optim.Adam(self.model.policy_head.parameters(), lr=config.actor_lr)
-        self.lagrange_optimizer = torch.optim.Adam(self.model.lagrange_head.parameters(), lr=config.lagrange_lr)
+        lagrange_params = list(self.model.lagrange_parameters())
+        self.lagrange_optimizer = (
+            torch.optim.Adam(lagrange_params, lr=config.lagrange_lr)
+            if len(lagrange_params) > 0
+            else None
+        )
 
         self.output_dir = Path(config.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -323,6 +332,8 @@ class LatentConstrainedMoETrainer:
             f"pref_obs_noise={self.config.preference_observation_noise:.4f} "
             f"budget_obs_delay={self.config.budget_observation_delay} "
             f"budget_obs_noise={self.config.budget_observation_noise:.4f} "
+            f"dual_mode={self.config.dual_mode} "
+            f"fixed_dual_penalty={self.config.fixed_dual_penalty:.4f} "
             f"value_support=[{self.config.value_min:.1f}, {self.config.value_max:.1f}] "
             f"adaptive_value_support={self.config.adaptive_value_support}"
         )
@@ -427,6 +438,8 @@ class LatentConstrainedMoETrainer:
             "constraint_warmup_steps": int(self.config.constraint_warmup_steps),
             "budget_utilization_coef": float(self.config.budget_utilization_coef),
             "budget_utilization_target": float(self.config.budget_utilization_target),
+            "dual_mode": self.config.dual_mode,
+            "fixed_dual_penalty": float(self.config.fixed_dual_penalty),
             "reference_point": ref_point.tolist(),
         }
 
@@ -1584,7 +1597,12 @@ class LatentConstrainedMoETrainer:
         self.actor_optimizer.step()
 
         lagrange_loss = zero_scalar
-        if self.config.use_feasibility and self.constraint_active and constraint_scale > 0.0:
+        if (
+            self.config.use_feasibility
+            and self.constraint_active
+            and constraint_scale > 0.0
+            and self.lagrange_optimizer is not None
+        ):
             lagrange_loss = -(
                 batch.weights
                 * self.model.lagrange(detached_budgets, intents=detached_intents)
