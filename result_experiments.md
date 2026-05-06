@@ -1,171 +1,340 @@
-# Main Results
+# Experiment Inventory
 
-Source: `main_results/comparison_runs/main`. Values are taken from the latest
-`eval_step_*.json` under each `seed1/<algorithm>/results` directory. Datasets
-are ordered by increasing objective dimension. Missing results are marked as
-`xxx`; artifacts with mismatched `reward_dim` are treated as missing.
+This file records the experiment suites that already exist in the repository,
+what each suite is intended to show, and the exact default configuration used
+by the corresponding runner. The numeric result tables start after this
+inventory.
 
-| Dataset           | Algorithm  | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |
-| ----------------- | ---------- | ----------- | ----------- | --------- | --------- | -------------- |
-| MO-Ant-2d         | BECON      | 7.683e+06   | 2567.9873   | 1158.1196 | 0.0013    | 46             |
-| MO-Ant-2d         | COLA       | 6.768e+06   | 2408.3706   | 1231.6636 | 0.0021    | 48             |
-| MO-Ant-2d         | Q-Pensieve | 5.441e+06   | 2189.1702   | 1028.0221 | 0.0028    | 15             |
-| MO-Ant-2d         | C-MORL     | 2.565e+05   | 506.4854    | 0.0000    | 9.054e-05 | 1              |
-| MO-HalfCheetah-2d | BECON      | 5.673e+06   | 2350.9263   | 982.6317  | 7.882e-04 | 82             |
-| MO-HalfCheetah-2d | COLA       | 5.376e+06   | 2267.8894   | 244.3706  | 0.0019    | 38             |
-| MO-HalfCheetah-2d | Q-Pensieve | 5.612e+06   | 2301.8706   | 787.3596  | 0.0013    | 52             |
-| MO-HalfCheetah-2d | C-MORL     | 1.255e+06   | 1500.0981   | 1.9086    | 6.916e-06 | 3              |
-| MO-Hopper-2d      | BECON      | 1.289e+07   | 3525.4727   | 241.7372  | 0.0079    | 12             |
-| MO-Hopper-2d      | COLA       | 0.0000      | 0.0000      | 1170.1781 | 0.0165    | 0              |
-| MO-Hopper-2d      | Q-Pensieve | 2.548e+06   | 1496.7170   | 604.4161  | 0.0042    | 53             |
-| MO-Hopper-2d      | C-MORL     | 1.164e+05   | 368.1632    | 101.1328  | 1.755e-05 | 5              |
-| MO-Humanoid       | BECON      | 2.037e+07   | 4625.8584   | 36.6487   | 9.343e-05 | 6              |
-| MO-Humanoid       | COLA       | 8.978e+06   | 3129.2991   | 0.0000    | 7.200e-04 | 1              |
-| MO-Humanoid       | Q-Pensieve | 1.260e+07   | 3444.4583   | 1150.9343 | 5.978e-04 | 6              |
-| MO-Humanoid       | C-MORL     | 89853.1188  | 307.3476    | 13.5719   | 5.359e-05 | 2              |
-| MO-Swimmer-2d     | BECON      | 6711.0049   | 96.3782     | 3.9458    | 5.654e-05 | 110            |
-| MO-Swimmer-2d     | COLA       | 8465.1203   | 99.7463     | 10.7216   | 6.549e-04 | 48             |
-| MO-Swimmer-2d     | Q-Pensieve | 15633.6274  | 119.4945    | 23.8841   | 0.0011    | 93             |
-| MO-Swimmer-2d     | C-MORL     | 5448.7399   | 91.2263     | 13.8619   | 2.368e-04 | 8              |
-| MO-Ant-3d         | BECON      | 9.975e+09   | 2045.2821   | 1576.8547 | 0.0014    | 140            |
-| MO-Ant-3d         | COLA       | 7.205e+09   | 1910.7015   | 1236.5016 | 0.0047    | 72             |
-| MO-Ant-3d         | Q-Pensieve | 2.176e+09   | 1237.4857   | 851.0717  | 0.0037    | 65             |
-| MO-Ant-3d         | C-MORL     | 4.360e+05   | 672.6539    | 13.0971   | 4.830e-05 | 6              |
-| MO-Walker2d-3d    | BECON      | 5.599e+09   | 1753.1158   | 471.5400  | 6.047e-04 | 175            |
-| MO-Walker2d-3d    | COLA       | 6.130e+09   | 1757.7865   | 687.8150  | 0.0021    | 143            |
-| MO-Walker2d-3d    | Q-Pensieve | 5.344e+09   | 1692.2832   | 650.9243  | 0.0024    | 86             |
-| MO-Walker2d-3d    | C-MORL     | 4.120e+08   | 854.5170    | 0.0000    | 3.951e-05 | 1              |
-| MO-Ant-4d         | BECON      | 4.904e+14   | 4683.0078   | 93.1731   | 0.0015    | 28             |
-| MO-Ant-4d         | COLA       | 2.353e+14   | 3893.7378   | 137.3620  | 0.0035    | 6              |
-| MO-Ant-4d         | Q-Pensieve | 2.442e+14   | 3863.5349   | 356.3008  | 0.0030    | 41             |
-| MO-Ant-4d         | C-MORL     | 1.692e+13   | 2026.8612   | 65.4956   | 1.347e-04 | 2              |
-| MO-Ant-5d         | BECON      | 3.487e+16   | 2035.8667   | 1189.2666 | 4.000e-04 | 102            |
-| MO-Ant-5d         | COLA       | 1.739e+16   | 1791.1959   | 783.9364  | 9.468e-04 | 75             |
-| MO-Ant-5d         | Q-Pensieve | 2.548e+16   | 1910.6097   | 930.2936  | 0.0011    | 66             |
-| MO-Ant-5d         | C-MORL     | 8.982e+14   | 1605.2838   | 42.8137   | 5.694e-05 | 7              |
-| MO-HalfCheetah-5d | BECON      | 1.141e+17   | 2846.9597   | 3059.5933 | 0.0017    | 109            |
-| MO-HalfCheetah-5d | COLA       | 3.878e+16   | 2606.5754   | 3138.4504 | 0.0048    | 65             |
-| MO-HalfCheetah-5d | Q-Pensieve | 1.735e+16   | 1936.1764   | 1166.7927 | 0.0027    | 66             |
-| MO-HalfCheetah-5d | C-MORL     | 0.0000      | 0.0000      | 0.0000    | 0.0000    | 0              |
-| Building-9d       | BECON      | 6.857e+31   | 3441.8701   | 195.8216  | 8.475e-04 | 21             |
-| Building-9d       | COLA       | 5.978e+31   | 3399.2366   | 362.1852  | 0.0056    | 32             |
-| Building-9d       | Q-Pensieve | 5.694e+31   | 3383.2876   | 226.8605  | 0.0066    | 27             |
-| Building-9d       | C-MORL     | 5.674e+31   | 3384.6411   | 249.5277  | 2.187e-04 | 9              |
+## Common Settings
 
-## Selected Sensitivity Results
+Unless a runner overrides them, shared defaults come from `experiments/common.sh`.
 
-Source: `main_results/comparison_runs/ablation/selected_sensitivity`. Values are taken from the latest
-`eval_step_*.json` under each `seed1/<value>/results` directory.
+| Field | Default / meaning |
+| --- | --- |
+| Algorithms | `becon`, `cola`, `q_pensieve`, `cmorl`, `gpi_ls` |
+| Seeds | `SEEDS=1` by default in scripts; main locomotion artifacts currently contain `seed1`, `seed2`, `seed3` for most datasets |
+| Budget constraint | `BUDGET=0.01` |
+| Fallback action cost | `ACTION_COST_COEF=0.01` |
+| Eval episodes | `EVAL_EPISODES=3` |
+| Eval interval | Usually `50000` steps |
+| Save interval | Usually `50000` steps |
+| Main metrics | `hv`, `ut`, `ed`, `front_size`, `mean_cost`, `violation_rate`, `feasible_hv`, `feasible_ut`, `feasible_front_size` |
+| Drift/story metrics | `story_full_scalarized_return_per_step`, `story_full_post_change_utility`, `story_history_gain`, `story_full_violation_rate`, `story_full_mean_cost`, preference/budget inference errors |
 
-### History Length
+Metric interpretation:
 
-| Dataset           | History length | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |
-| ----------------- | -------------- | ----------- | ----------- | --------- | --------- | -------------- |
-| MO-HalfCheetah-2d | 0              | 5.676e+06   | 2340.3774   | 802.3267  | 9.449e-04 | 80             |
-| MO-HalfCheetah-2d | 2              | 5.725e+06   | 2339.0386   | 1002.1895 | 8.447e-04 | 70             |
-| MO-HalfCheetah-2d | 4              | 5.653e+06   | 2339.1692   | 1011.5315 | 8.852e-04 | 74             |
-| MO-HalfCheetah-2d | 8              | 5.776e+06   | 2332.7603   | 868.6047  | 9.378e-04 | 84             |
-| MO-HalfCheetah-2d | 16             | 5.763e+06   | 2336.9866   | 993.5311  | 9.307e-04 | 78             |
-| MO-Ant-4d         | 0              | 3.687e+14   | 4355.4355   | 113.8530  | 0.0017    | 27             |
-| MO-Ant-4d         | 2              | 3.385e+14   | 4270.8721   | 115.3474  | 0.0017    | 26             |
-| MO-Ant-4d         | 4              | 2.346e+14   | 3876.3977   | 190.9099  | 0.0018    | 11             |
-| MO-Ant-4d         | 8              | 3.304e+14   | 4248.5127   | 115.6350  | 0.0017    | 20             |
-| MO-Ant-4d         | 16             | 3.006e+14   | 4142.3853   | 129.7620  | 0.0018    | 16             |
-| MO-HalfCheetah-5d | 0              | 3.325e+16   | 2369.1094   | 2308.2983 | 0.0015    | 101            |
-| MO-HalfCheetah-5d | 2              | 9.502e+16   | 2682.3206   | 2253.5759 | 0.0015    | 95             |
-| MO-HalfCheetah-5d | 4              | 7.574e+16   | 2635.5847   | 2670.6367 | 0.0015    | 89             |
-| MO-HalfCheetah-5d | 8              | 5.762e+16   | 2250.9009   | 1578.3344 | 0.0011    | 115            |
-| MO-HalfCheetah-5d | 16             | 8.435e+16   | 2584.6636   | 2170.7666 | 0.0015    | 80             |
+- `hv`: hypervolume of the Pareto front.
+- `ut`: mean best scalarized utility over the evaluation preference grid.
+- `ed`: pairwise diversity / spread of nondominated points.
+- `mean_cost`: mean constraint cost.
+- `violation_rate`: fraction of evaluated policies/steps whose cost exceeds the budget.
+- `feasible_hv`, `feasible_ut`: `hv` and `ut` after filtering points with `mean_cost <= budget`.
+- `story_full_post_change_utility`: utility immediately after preference/budget changes in drift evaluation.
+- `story_history_gain`: improvement from using history/belief over observed-only control.
 
-### Intent Mix
+## Existing Experiment Suites
 
-| Dataset           | Intent mix | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |
-| ----------------- | ---------- | ----------- | ----------- | --------- | --------- | -------------- |
-| MO-HalfCheetah-2d | 0.0        | 5.694e+06   | 2343.0554   | 835.9928  | 9.529e-04 | 92             |
-| MO-HalfCheetah-2d | 0.25       | 5.703e+06   | 2342.7009   | 854.9639  | 8.685e-04 | 75             |
-| MO-HalfCheetah-2d | 0.5        | 5.655e+06   | 2341.0435   | 1007.3318 | 8.768e-04 | 103            |
-| MO-HalfCheetah-2d | 0.75       | 5.724e+06   | 2323.6707   | 963.2999  | 8.656e-04 | 107            |
-| MO-HalfCheetah-2d | 1.0        | 5.714e+06   | 2297.3079   | 865.8417  | 7.913e-04 | 90             |
-| MO-Ant-4d         | 0.0        | 3.657e+14   | 4351.4072   | 135.0599  | 0.0017    | 6              |
-| MO-Ant-4d         | 0.25       | 3.647e+14   | 4344.3418   | 191.9707  | 0.0019    | 27             |
-| MO-Ant-4d         | 0.5        | 3.504e+14   | 4300.7432   | 129.3904  | 0.0017    | 17             |
-| MO-Ant-4d         | 0.75       | 3.573e+14   | 4331.5381   | 143.2887  | 0.0017    | 14             |
-| MO-Ant-4d         | 1.0        | 3.684e+14   | 4362.4561   | 141.7525  | 0.0016    | 10             |
-| MO-HalfCheetah-5d | 0.0        | 3.548e+16   | 2378.0535   | 2417.5598 | 0.0016    | 89             |
-| MO-HalfCheetah-5d | 0.25       | 7.427e+16   | 2540.9211   | 2444.7783 | 0.0018    | 69             |
-| MO-HalfCheetah-5d | 0.5        | 8.552e+16   | 2555.4136   | 2284.1682 | 0.0015    | 108            |
-| MO-HalfCheetah-5d | 0.75       | 7.622e+16   | 2418.9800   | 1938.9097 | 0.0012    | 108            |
-| MO-HalfCheetah-5d | 1.0        | 0.0000      | 1617.8655   | 323.8648  | 2.095e-04 | 94             |
+| Suite | Runner / notebook | Current result path | Purpose |
+| --- | --- | --- | --- |
+| Main locomotion comparison | `experiments/run_locomotion.sh`, `main_locomotion_result.ipynb` | `main_results/comparison_runs/main/locomotion`, `main_locomotion_result.csv` | Compare BeCon against COLA, Q-Pensieve, C-MORL, GPI-LS on continuous locomotion and Building-9d-style main results. |
+| Main discrete comparison | `experiments/run_discrete.sh`, `main_result.ipynb` | `main_results/comparison_runs/main/discrete` | Compare algorithms on discrete/classic proxy tasks. |
+| Building-9d comparison | `experiments/run_building.sh` | `main_results/comparison_runs/main/locomotion/Building-9d` and/or `main_results/comparison_runs/main/building` | Stress test high-dimensional objective control with 9 objectives. |
+| Drift comparison, train under drift | `experiments/run_drift_comparison.sh` | `comparison_runs/drift_comparison` if default, or chosen `RESULT_ROOT` | Show performance when preference and budget are nonstationary during training/eval. |
+| Drift comparison, eval pretrained checkpoints | `experiments/eval_locomotion_checkpoints_drift.sh`, `drift_comparison_result.ipynb` | `main_results/drift_comparison`, `drift_comparison_result.csv` | Reuse already trained locomotion checkpoints and evaluate them under the same drift story setting. |
+| Building drift comparison | `experiments/run_building_drift_comparison.sh` | `comparison_runs/building_drift_comparison` if default | Same drift protocol as locomotion but for Building-9d. |
+| BeCon component ablation | `experiments/run_becon_ablation.sh`, `ablation_becon_result.ipynb` | `main_results/comparison_runs/ablation/becon`, `ablation_becon_result.csv` | Test importance of belief/history and feasibility modules. |
+| Selected sensitivity | `experiments/run_selected_sensitivity_*.sh`, `selected_sensitivity_result.ipynb` | `main_results/comparison_runs/ablation/selected_sensitivity`, `selected_sensitivity_result.csv` | Sweep key BeCon hyperparameters: history length, intent mix, preference drift. |
+| Architecture ablation | `experiments/run_arch_ablation.sh`, `ablation_arch_loco_result.ipynb` | `main_results/comparison_runs/ablation/arch_loco`, `ablation_arch_loco_result.csv` | Compare belief encoder choices: GRU, MLP, TCN, Transformer. |
+| Hidden intent inference | `experiments/run_hidden_intent_inference.sh` | `comparison_runs/hidden_intent_inference` if default | Stress test latent preference/budget inference under noisy observed preference and delayed budget. |
+| Context-dependent dual ablation | `experiments/run_context_dual_ablation_drift.sh` | `main_results/comparison_runs/ablation/context_dual_drift` | Validate the context-dependent Lagrange multiplier against simpler dual variants. |
+| Eval-only budget sweep | `experiments/eval_budget_sweep.sh` | `main_results/comparison_runs/ablation/budget_sweep` | Re-evaluate trained BeCon/COLA checkpoints with budgets `0.005`, `0.01`, `0.02` without retraining. |
+| Discrete BeCon improvement | `experiments/run_discrete_becon_improvement.sh` | `comparison_runs/discrete_becon_improvement` if default | Test BeCon variants designed to improve poor discrete-task performance. |
+| Plotting / visualization | `plot_locomotion_hv_convergence.ipynb`, `plot_pareto_points.ipynb` | `hv_convergence_*.csv/png`, `pareto_points_*_nd.csv/png` | Draw convergence curves and 2D/3D Pareto point plots for paper figures. |
 
-### Preference Drift
+## Main Locomotion Comparison
 
-| Dataset           | Preference drift | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |
-| ----------------- | ---------------- | ----------- | ----------- | --------- | --------- | -------------- |
-| MO-HalfCheetah-2d | 0.05             | 5.661e+06   | 2339.4055   | 794.2342  | 8.991e-04 | 52             |
-| MO-HalfCheetah-2d | 0.1              | 5.787e+06   | 2341.8669   | 994.4227  | 8.257e-04 | 86             |
-| MO-HalfCheetah-2d | 0.2              | 5.790e+06   | 2339.3274   | 982.7709  | 8.184e-04 | 83             |
-| MO-HalfCheetah-2d | 0.4              | 5.728e+06   | 2338.0657   | 1000.6793 | 8.749e-04 | 65             |
-| MO-Ant-4d         | 0.05             | 3.680e+14   | 4354.5933   | 122.6890  | 0.0016    | 11             |
-| MO-Ant-4d         | 0.1              | 3.407e+14   | 4271.8008   | 124.3665  | 0.0016    | 22             |
-| MO-Ant-4d         | 0.2              | 3.744e+14   | 4369.0186   | 142.4343  | 0.0016    | 19             |
-| MO-Ant-4d         | 0.4              | 3.281e+14   | 4236.8301   | 153.5485  | 0.0018    | 11             |
-| MO-HalfCheetah-5d | 0.05             | 7.721e+16   | 2521.1616   | 2312.4087 | 0.0017    | 110            |
-| MO-HalfCheetah-5d | 0.1              | 9.184e+16   | 2662.6450   | 2699.6223 | 0.0015    | 99             |
-| MO-HalfCheetah-5d | 0.2              | 7.353e+16   | 2405.2234   | 2012.3770 | 0.0015    | 118            |
-| MO-HalfCheetah-5d | 0.4              | 9.484e+16   | 2668.4617   | 2461.9238 | 0.0014    | 100            |
+Runner: `experiments/run_locomotion.sh`
 
-## BECON Ablation Results
+Meaning: this is the primary algorithm comparison on continuous-control MORL
+tasks. It evaluates whether BeCon improves feasible Pareto quality under the
+same budget and action-cost setting used for all algorithms.
 
-Source: `main_results/comparison_runs/ablation/becon`. Values are taken from the latest
-`eval_step_*.json` under each `seed1/<variant>/results` directory.
+Default configuration:
 
-| Dataset           | Variant           | Feasible HV | Feasible UT | ED        | Mean cost | Feasible front |
-| ----------------- | ----------------- | ----------- | ----------- | --------- | --------- | -------------- |
-| MO-Ant-2d         | belief_feasible   | 5.790e+06   | 2224.9741   | 874.7841  | 0.0015    | 45             |
-| MO-Ant-2d         | observed_only     | 5.695e+06   | 2224.5486   | 782.7374  | 0.0016    | 39             |
-| MO-Ant-2d         | no_history_belief | 5.115e+06   | 2100.4326   | 817.8217  | 0.0015    | 38             |
-| MO-Ant-2d         | no_feasibility    | 5.633e+06   | 2203.8162   | 734.0213  | 0.0016    | 34             |
-| MO-HalfCheetah-2d | belief_feasible   | 5.737e+06   | 2342.0645   | 919.4054  | 8.065e-04 | 80             |
-| MO-HalfCheetah-2d | observed_only     | 5.675e+06   | 2346.6943   | 506.6201  | 9.243e-04 | 68             |
-| MO-HalfCheetah-2d | no_history_belief | 5.648e+06   | 2341.9419   | 949.9956  | 9.236e-04 | 82             |
-| MO-HalfCheetah-2d | no_feasibility    | 5.789e+06   | 2340.1614   | 972.6747  | 8.817e-04 | 92             |
-| MO-Hopper-2d      | belief_feasible   | 1.124e+07   | 3324.3352   | 199.4805  | 0.0076    | 15             |
-| MO-Hopper-2d      | observed_only     | 1.290e+07   | 3486.3743   | 318.3567  | 0.0073    | 25             |
-| MO-Hopper-2d      | no_history_belief | 1.312e+07   | 3557.4807   | 226.5260  | 0.0075    | 12             |
-| MO-Hopper-2d      | no_feasibility    | 0.0000      | 0.0000      | 586.5529  | 0.0125    | 0              |
-| MO-Ant-3d         | belief_feasible   | 7.377e+09   | 1823.9502   | 1178.8444 | 0.0014    | 134            |
-| MO-Ant-3d         | observed_only     | 6.163e+09   | 1712.0898   | 965.7586  | 0.0020    | 116            |
-| MO-Ant-3d         | no_history_belief | 6.629e+09   | 1758.6239   | 1002.8491 | 0.0019    | 110            |
-| MO-Ant-3d         | no_feasibility    | 7.032e+09   | 1797.6434   | 1026.2784 | 0.0013    | 106            |
-| MO-Ant-4d         | belief_feasible   | 3.561e+14   | 4335.5391   | 59.7112   | 0.0015    | 11             |
-| MO-Ant-4d         | observed_only     | 3.739e+14   | 4380.3179   | 111.5403  | 0.0017    | 15             |
-| MO-Ant-4d         | no_history_belief | 3.374e+14   | 4276.8892   | 123.9317  | 0.0015    | 4              |
-| MO-Ant-4d         | no_feasibility    | 2.942e+14   | 4123.2930   | 176.0795  | 0.0019    | 17             |
-| MO-Ant-5d         | belief_feasible   | 2.594e+16   | 1906.1830   | 684.2350  | 2.552e-04 | 97             |
-| MO-Ant-5d         | observed_only     | 3.013e+16   | 1991.0905   | 1259.3416 | 6.514e-04 | 90             |
-| MO-Ant-5d         | no_history_belief | 2.400e+16   | 1889.7345   | 827.1796  | 5.305e-04 | 104            |
-| MO-Ant-5d         | no_feasibility    | 2.563e+16   | 1897.4669   | 529.7717  | 2.388e-04 | 94             |
-| MO-HalfCheetah-5d | belief_feasible   | 6.290e+16   | 2308.1260   | 1757.7194 | 0.0013    | 109            |
-| MO-HalfCheetah-5d | observed_only     | 3.872e+16   | 2425.3049   | 2494.0103 | 0.0017    | 97             |
-| MO-HalfCheetah-5d | no_history_belief | 4.242e+16   | 2330.4897   | 2192.9421 | 0.0017    | 91             |
-| MO-HalfCheetah-5d | no_feasibility    | 9.278e+16   | 2615.2173   | 2494.3052 | 0.0016    | 95             |
+| Field | Value |
+| --- | --- |
+| Algorithms | `becon cola q_pensieve cmorl gpi_ls` |
+| Datasets | `MO-Hopper-2d`, `MO-HalfCheetah-2d`, `MO-HalfCheetah-5d`, `MO-Ant-2d`, `MO-Ant-3d`, `MO-Ant-4d`, `MO-Ant-5d`, `MO-Walker2d-3d`, `MO-Swimmer-2d`, `MO-Humanoid` |
+| Steps | `TOTAL_STEPS=500000` by script default; current main artifacts contain longer runs for several algorithms/datasets |
+| Eval/save | `EVAL_INTERVAL=50000`, `SAVE_INTERVAL=50000` |
+| Constraint | `BUDGET=0.01`, `ACTION_COST_COEF=0.01` |
+| Result root | default `comparison_runs/locomotion`; paper artifacts are under `main_results/comparison_runs/main/locomotion` |
+| Summary files | `main_locomotion_result.csv`, `main_locomotion_runs.csv`, `main_locomotion_overall.csv`, `main_locomotion_best.csv` |
 
-## Architecture Ablation Results
+Recommended paper metrics: `feasible_hv`, `feasible_ut`, `mean_cost`,
+`violation_rate`. Secondary metrics: `hv`, `ut`, `ed`, `front_size`.
 
-Source: `main_results/comparison_runs/ablation/arch_loco`. Values are taken from the latest
-`eval_step_*.json` under each `<dataset>/<architecture>` directory.
+## Building-9d Main Comparison
 
-| Dataset           | Architecture | Feasible HV | Feasible UT | ED       | Mean cost | Feasible front |
-| ----------------- | ------------ | ----------- | ----------- | -------- | --------- | -------------- |
-| MO-HalfCheetah-2d | mlp          | 5.673e+06   | 2348.1111   | 997.9010 | 7.969e-04 | 87             |
-| MO-HalfCheetah-2d | gru          | 5.797e+06   | 2351.6008   | 995.3375 | 7.931e-04 | 78             |
-| MO-HalfCheetah-2d | tcn          | 5.778e+06   | 2344.2485   | 856.9921 | 8.011e-04 | 88             |
-| MO-HalfCheetah-2d | transformer  | 5.775e+06   | 2345.6582   | 964.7704 | 8.198e-04 | 94             |
-| MO-Walker2d-3d    | mlp          | 3.450e+09   | 1602.4871   | 220.6025 | 3.301e-04 | 94             |
-| MO-Walker2d-3d    | gru          | 4.985e+09   | 1701.3141   | 416.7473 | 5.306e-04 | 95             |
-| MO-Walker2d-3d    | tcn          | 4.710e+09   | 1687.7520   | 387.3256 | 6.425e-04 | 118            |
-| MO-Walker2d-3d    | transformer  | 3.941e+09   | 1625.0945   | 278.7369 | 4.950e-04 | 133            |
-| MO-Ant-4d         | mlp          | 4.189e+14   | 4489.5947   | 122.6515 | 0.0016    | 26             |
-| MO-Ant-4d         | gru          | 4.103e+14   | 4464.4336   | 160.2259 | 0.0016    | 22             |
-| MO-Ant-4d         | tcn          | 4.418e+14   | 4564.2949   | 132.1105 | 0.0016    | 15             |
-| MO-Ant-4d         | transformer  | 4.351e+14   | 4545.0244   | 109.1006 | 0.0016    | 22             |
+Runner: `experiments/run_building.sh`
+
+Meaning: tests scalability to a high-dimensional objective vector. This is
+important because COLA-style dense preference grids are only practical for low
+objective dimensions, while BeCon uses a smaller generic preference grid for
+Building-9d.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Dataset | `Building-9d` / `building_9d` |
+| Reward dimension | `9` |
+| Algorithms | `becon cola q_pensieve cmorl gpi_ls` |
+| Steps | `TOTAL_STEPS=1000000` |
+| BeCon eval grid | `BECON_EVAL_PREFERENCE_SCHEME=becon`, `BECON_EVAL_PREFERENCES=32` |
+| BeCon history length | `BECON_HISTORY_LENGTH=4` |
+| Dependency | `pvlib` |
+| Result root | default `comparison_runs/building`; current main table uses `main_results/comparison_runs/main/locomotion/Building-9d` |
+
+## Main Discrete Comparison
+
+Runner: `experiments/run_discrete.sh`
+
+Meaning: checks whether the algorithms transfer to discrete/classic proxy
+domains, where BeCon was observed to be weaker and therefore needs separate
+analysis.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `Minecart`, `Fruit-Tree`, `MO-SuperMarioBros`, `MO-Lunar-Lander-4d` |
+| Reward dims | `3`, `6`, `5`, `4` |
+| Steps | `TOTAL_STEPS=1000000` |
+| Eval/save | `50000` |
+| Episode cap | `DISCRETE_MAX_EPISODE_STEPS=500` |
+| Dependency | `Box2D` for Lunar Lander |
+| Result root | default `comparison_runs/discrete`; current artifacts under `main_results/comparison_runs/main/discrete` |
+
+## Drift Comparison
+
+Runner for training under drift: `experiments/run_drift_comparison.sh`
+
+Meaning: demonstrates robustness when preferences and budgets change over time.
+This is a direct match to the hidden-intent/nonstationary setting that BeCon is
+designed for.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `MO-HalfCheetah-2d`, `MO-Ant-3d`, `MO-Ant-4d`, `MO-HalfCheetah-5d` |
+| Algorithms | `becon cola q_pensieve cmorl gpi_ls` |
+| BeCon variant | `belief_feasible` |
+| Steps | `TOTAL_STEPS=300000` |
+| Preference mode | `drift` |
+| Preference refresh | `50` steps |
+| Preference drift | `0.25` |
+| Observed preference noise | `0.15` |
+| Dynamic budget | enabled |
+| Budget range | `[0.005, 0.020]` |
+| Budget refresh | `50` steps |
+| Budget drift | `0.30` |
+| Budget observation delay | `20` steps |
+| Story eval episodes | `5` |
+| Adaptation window | `20` |
+
+Runner for evaluating pretrained checkpoints under drift:
+`experiments/eval_locomotion_checkpoints_drift.sh`
+
+This script avoids retraining baselines. It loads checkpoints from
+`main_results/comparison_runs/main/locomotion`, evaluates them with the same
+drift story protocol, and writes results to `main_results/drift_comparison`.
+Default behavior is `ALGORITHMS="cola q_pensieve gpi_ls"`,
+`EVAL_CHECKPOINT_STEPS=latest`, `SEEDS=1`, and `SKIP_ENV_IDS=MO-Ant-2d`.
+
+Main drift metrics:
+
+- `story_full_scalarized_return_per_step`: average drift-story utility.
+- `story_full_post_change_utility`: adaptation quality after preference/budget changes.
+- `story_history_gain`: utility gain from history/belief versus observed-only.
+- `story_full_violation_rate`, `story_full_mean_cost`: constraint robustness during drift.
+- `story_full_observed_pref_l1`, `story_full_observed_budget_mae`: observation noise/delay error.
+
+## BeCon Component Ablation
+
+Runner: `experiments/run_becon_ablation.sh`
+
+Meaning: isolates the contribution of BeCon modules.
+
+Variants:
+
+| Variant | Meaning |
+| --- | --- |
+| `belief_feasible` | Full BeCon setting used as the main ablation baseline |
+| `observed_only` | Removes belief fusion by setting intent mix to observed-only |
+| `no_history_belief` | Removes history-conditioned belief/intent inference |
+| `no_feasibility` | Disables budget-aware feasibility/constraint control |
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `MO-Hopper-2d`, `MO-Hopper-3d`, `MO-Hopper-5d`, `MO-HalfCheetah-2d`, `MO-HalfCheetah-5d`, `MO-Ant-2d`, `MO-Ant-3d`, `MO-Ant-4d`, `MO-Ant-5d` |
+| Steps | `TOTAL_STEPS=100000` |
+| Eval/save | `20000` |
+| Result root | `main_results/comparison_runs/ablation/becon` for current CSV |
+| Summary files | `ablation_becon_result.csv`, `ablation_becon_runs.csv`, `ablation_becon_overall.csv` |
+
+## Selected Sensitivity
+
+Runners:
+
+- `experiments/run_selected_sensitivity_history_length.sh`
+- `experiments/run_selected_sensitivity_intent_mix.sh`
+- `experiments/run_selected_sensitivity_preference_drift.sh`
+
+Meaning: tests whether BeCon is sensitive to core hyperparameters.
+
+Shared default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `MO-HalfCheetah-2d`, `MO-HalfCheetah-5d`, `MO-Ant-4d` |
+| BeCon variant | `belief_feasible` |
+| Steps | `300000` |
+| Eval/save | `50000` |
+| Eval episodes | `3` |
+| Result root | `main_results/comparison_runs/ablation/selected_sensitivity` |
+
+Sweeps:
+
+| Study | Values | Meaning |
+| --- | --- | --- |
+| `history_length` | `0 2 4 8 16` | How much interaction history is needed for hidden context inference |
+| `intent_mix` | `0.0 0.25 0.5 0.75 1.0` | Balance between observed preference and inferred belief/context |
+| `preference_drift` | `0.05 0.1 0.2 0.4` | Robustness to different preference drift magnitudes |
+
+## Architecture Ablation
+
+Runner: `experiments/run_arch_ablation.sh`
+
+Meaning: evaluates whether the history encoder design matters.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `MO-HalfCheetah-2d`, `MO-Walker2d-3d`, `MO-Ant-4d`, `MO-Ant-5d` |
+| Encoders | `gru`, `mlp`, `tcn`, `transformer` |
+| Base variant | `belief_feasible` |
+| Steps | `500000` |
+| Eval/save | `50000` |
+| Result root | `main_results/comparison_runs/ablation/arch_loco` for current CSV |
+| Summary files | `ablation_arch_loco_result.csv`, `ablation_arch_loco_runs.csv`, `ablation_arch_loco_overall.csv` |
+
+## Hidden Intent Inference
+
+Runner: `experiments/run_hidden_intent_inference.sh`
+
+Meaning: focuses on the hidden-intent story. Latent preference and budget are
+clean internally, but the controller sees noisy preferences and delayed budget
+observations. This experiment supports claims about belief inference.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `MO-HalfCheetah-2d`, `MO-Ant-4d`, `MO-HalfCheetah-5d` |
+| Variants | `belief_feasible`, `observed_only`, `no_history_belief`, `no_feasibility` |
+| Steps | `300000` |
+| Drift/noise | Preference drift `0.25`, preference obs noise `0.15` |
+| Budget drift | range `[0.005, 0.020]`, drift `0.30`, delay `20` |
+| Main summary metrics | preference L1 errors, budget MAE, `story_history_gain`, cost/violation deltas |
+
+## Context-Dependent Dual Ablation
+
+Runner: `experiments/run_context_dual_ablation_drift.sh`
+
+Meaning: validates the claim that BeCon benefits from a context-dependent dual
+variable rather than a single global Lagrange multiplier.
+
+Variants:
+
+| Variant | Dual form |
+| --- | --- |
+| `full` | `lambda_psi(B_tilde, z_t)` |
+| `global_dual` | one global learned multiplier |
+| `budget_only_dual` | `lambda_psi(B_tilde)` |
+| `belief_only_dual` | `lambda_psi(z_t)` |
+| `fixed_penalty` | fixed non-learned penalty |
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `MO-Ant-2d`, `MO-HalfCheetah-2d` |
+| Steps | `300000` |
+| Drift setting | same as `run_drift_comparison.sh` |
+| Fixed penalty | `BECON_FIXED_DUAL_PENALTY=1.0` |
+| Result root | `main_results/comparison_runs/ablation/context_dual_drift` |
+
+## Eval-Only Budget Sweep
+
+Runner: `experiments/eval_budget_sweep.sh`
+
+Meaning: tests whether the final Pareto set remains feasible when the evaluation
+budget threshold changes. This is cheap because it does not retrain models.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Source checkpoints | `main_results/comparison_runs/main/locomotion` |
+| Algorithms | `becon`, `cola` |
+| Seeds | `seed1` |
+| Checkpoint | latest checkpoint only |
+| Budgets | `0.005`, `0.01`, `0.02` |
+| Drift story | disabled, eval-only |
+| Result root | `main_results/comparison_runs/ablation/budget_sweep` |
+| Summary metrics | `budget`, `mean_cost`, `violation_rate`, `feasible_hv`, `feasible_ut`, `feasible_front_size`, `hv`, `ut`, `ed`, `front_size` |
+
+## Discrete BeCon Improvement
+
+Runner: `experiments/run_discrete_becon_improvement.sh`
+
+Meaning: targeted follow-up for weak BeCon results on discrete tasks. It tests
+whether removing cost/feasibility pressure, simplifying the policy setting, or
+using discrete-specific update settings improves BeCon.
+
+Default configuration:
+
+| Field | Value |
+| --- | --- |
+| Datasets | `Minecart`, `MO-LunarLander-4d` |
+| Variants | `becon`, `discrete_no_cost`, `discrete_plain`, `discrete_curriculum`, `discrete_updates2_low_entropy` |
+| Steps | `500000` |
+| Eval/save | `50000` |
+| Cost setting | most discrete variants use `BUDGET=0.0`, `ACTION_COST_COEF=0.0` |
+
+## Visualization / Paper Figure Scripts
+
+| Notebook | Output | Meaning |
+| --- | --- | --- |
+| `plot_locomotion_hv_convergence.ipynb` | `hv_convergence_<dataset>.csv/png` | HV convergence over 50k-step bins, with mean/std over seeds |
+| `plot_pareto_points.ipynb` | `pareto_points_MO-Ant-2d_nd.csv`, `pareto_points_MO-Ant-3d_nd.csv` | 2D and 3D Pareto point visualizations for five algorithms |
+| `main_locomotion_result.ipynb` | `main_locomotion_result.csv` | Main algorithm comparison summary |
+| `selected_sensitivity_result.ipynb` | `selected_sensitivity_result.csv` | Selected sensitivity aggregation |
+| `ablation_becon_result.ipynb` | `ablation_becon_result.csv` | BeCon component ablation aggregation |
+| `ablation_arch_loco_result.ipynb` | `ablation_arch_loco_result.csv` | Architecture ablation aggregation |
+| `drift_comparison_result.ipynb` | `drift_comparison_result.csv` | Drift comparison aggregation |
+
+## Current Gaps / Not Yet Fully Covered
+
+- Uncertainty-gate ablation is not yet an independent table. Existing proxies
+  are `observed_only`, `no_history_belief`, and hidden-intent metrics, but a
+  direct gate-on/gate-off ablation would be cleaner for the paper.
+- Budget sweep is implemented as an eval-only script, but full train-time
+  budget-range sensitivity is not yet a separate completed suite.
+- Context-dependent dual ablation now has a runner, but the final result table
+  should be generated after running `experiments/run_context_dual_ablation_drift.sh`.

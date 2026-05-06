@@ -20,7 +20,8 @@ fi
 if [[ -z "$user_algorithms_was_set" ]]; then
   ALGORITHMS="cola q_pensieve gpi_ls"
 fi
-: "${EVAL_CHECKPOINT_STEPS:=all}"
+: "${EVAL_CHECKPOINT_STEPS:=latest}"
+: "${SKIP_ENV_IDS:=MO-Ant-2d}"
 : "${WRITE_SUMMARY:=0}"
 
 # Match the drift-story setting used by experiments/run_drift_comparison.sh.
@@ -128,6 +129,17 @@ source_run_dir_for() {
   fi
 }
 
+exp_is_skipped_env() {
+  local env_name="$1"
+  local skipped
+  for skipped in $SKIP_ENV_IDS; do
+    if [[ "$env_name" == "$skipped" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 run_eval_checkpoint() {
   local algorithm="$1"
   local checkpoint="$2"
@@ -184,13 +196,17 @@ run_eval_checkpoint() {
 cd "$REPO_ROOT"
 mkdir -p "$RESULT_ROOT"
 
-echo "=== [drift_eval_from_locomotion] source=$SOURCE_ROOT output=$RESULT_ROOT algorithms=$ALGORITHMS checkpoints=$EVAL_CHECKPOINT_STEPS seeds=$SEEDS ==="
+echo "=== [drift_eval_from_locomotion] source=$SOURCE_ROOT output=$RESULT_ROOT algorithms=$ALGORITHMS checkpoints=$EVAL_CHECKPOINT_STEPS seeds=$SEEDS skip_envs=$SKIP_ENV_IDS ==="
 
 for seed in $SEEDS; do
   while IFS= read -r dataset_dir; do
     display_name="$(basename "$dataset_dir")"
     env_dir="$(exp_sanitize_name "$display_name")"
     exp_is_selected "$display_name" "$env_dir" || continue
+    if exp_is_skipped_env "$display_name"; then
+      exp_skip "drift_eval_from_locomotion" "$display_name" "all" "SKIP_ENV_IDS"
+      continue
+    fi
 
     for algorithm in $ALGORITHMS; do
       exp_alg_enabled "$algorithm" || continue

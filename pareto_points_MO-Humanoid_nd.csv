@@ -1,0 +1,15 @@
+dataset,algorithm,seed,step,point_id,source_points,selected_points,path,obj1,obj2
+MO-Humanoid,becon,1,1000000,0,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/becon/results/eval_step_1000000.json,3540.451904296875,5683.068359375
+MO-Humanoid,becon,1,1000000,1,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/becon/results/eval_step_1000000.json,3540.001953125,5688.259765625
+MO-Humanoid,becon,1,1000000,2,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/becon/results/eval_step_1000000.json,3538.80859375,5701.74658203125
+MO-Humanoid,becon,1,1000000,3,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/becon/results/eval_step_1000000.json,3549.8818359375,5680.12158203125
+MO-Humanoid,becon,1,1000000,4,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/becon/results/eval_step_1000000.json,3557.228271484375,5674.76171875
+MO-Humanoid,becon,1,1000000,5,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/becon/results/eval_step_1000000.json,3573.766357421875,5614.66845703125
+MO-Humanoid,cola,1,1000360,0,201,1,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/cola/results/eval_step_1000360.json,4031.9267578125,2226.671630859375
+MO-Humanoid,gpi_ls,1,1000000,0,32,1,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/gpi_ls/results/eval_step_1000000.json,39.10367965698242,-63.44001388549805
+MO-Humanoid,q_pensieve,1,1000001,0,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/q_pensieve/results/eval_step_1000001.json,2883.371337890625,3864.361328125
+MO-Humanoid,q_pensieve,1,1000001,1,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/q_pensieve/results/eval_step_1000001.json,2907.804443359375,3803.428466796875
+MO-Humanoid,q_pensieve,1,1000001,2,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/q_pensieve/results/eval_step_1000001.json,3118.518310546875,3526.581298828125
+MO-Humanoid,q_pensieve,1,1000001,3,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/q_pensieve/results/eval_step_1000001.json,3118.870361328125,3256.499267578125
+MO-Humanoid,q_pensieve,1,1000001,4,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/q_pensieve/results/eval_step_1000001.json,3331.444091796875,2195.658935546875
+MO-Humanoid,q_pensieve,1,1000001,5,201,6,main_results/comparison_runs/main/locomotion/MO-Humanoid/seed1/q_pensieve/results/eval_step_1000001.json,3431.255126953125,1544.0230712890625

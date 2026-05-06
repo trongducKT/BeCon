@@ -405,7 +405,12 @@ class LatentConstrainedMoETrainer:
 
     def _build_eval_preferences(self) -> np.ndarray:
         if self.config.eval_preference_scheme == "cola":
-            return cola_preference_grid(self.env_info.reward_dim)
+            try:
+                return cola_preference_grid(self.env_info.reward_dim)
+            except ValueError:
+                # COLA's dense grid is only defined up to 6 objectives. High
+                # dimensional suites such as Building-9d use the generic grid.
+                return preference_grid(self.env_info.reward_dim, max_points=self.config.eval_preferences)
         return preference_grid(self.env_info.reward_dim, max_points=self.config.eval_preferences)
 
     def _test_config_payload(self) -> Dict[str, object]:
