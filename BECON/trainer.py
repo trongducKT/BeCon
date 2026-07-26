@@ -859,6 +859,19 @@ class LatentConstrainedMoETrainer:
     def _scalarize(self, values: torch.Tensor, preferences: torch.Tensor) -> torch.Tensor:
         return (values * preferences).sum(dim=-1, keepdim=True)
 
+    @staticmethod
+    def _spearman_corr(xs: list[float], ys: list[float]) -> float:
+        if len(xs) < 2 or len(xs) != len(ys):
+            return 0.0
+        x = np.asarray(xs, dtype=np.float64)
+        y = np.asarray(ys, dtype=np.float64)
+        if float(np.std(x)) <= 1e-12 or float(np.std(y)) <= 1e-12:
+            return 0.0
+        x_rank = np.argsort(np.argsort(x)).astype(np.float64)
+        y_rank = np.argsort(np.argsort(y)).astype(np.float64)
+        corr = np.corrcoef(x_rank, y_rank)[0, 1]
+        return float(corr) if np.isfinite(corr) else 0.0
+
     def _policy_decision_with_history(
         self,
         state: np.ndarray,
@@ -892,6 +905,16 @@ class LatentConstrainedMoETrainer:
                 intents=intent_ctx["intents"],
             )
             norm_action = output.mean_actions if deterministic else output.actions
+            predicted_cost = torch.zeros((1, 1), device=self.device, dtype=torch.float32)
+            if self.config.use_feasibility and self.constraint_active:
+                cost_logits = self.model.constraint_distribution(
+                    latent,
+                    norm_action,
+                    intent_ctx["effective_preferences"],
+                    intent_ctx["fused_budgets"],
+                    intents=intent_ctx["intents"],
+                )
+                predicted_cost = self.model.expected_constraint_from_logits(cost_logits)
         norm_action_np = norm_action[0].cpu().numpy()
         env_action = denormalize_action(norm_action_np, self.env_info)
         diagnostics = {
@@ -901,6 +924,7 @@ class LatentConstrainedMoETrainer:
             "fused_preferences": intent_ctx["fused_preferences"][0].detach().cpu().numpy().astype(np.float32),
             "inferred_budget": float(intent_ctx["inferred_budgets"][0, 0].item()),
             "fused_budget": float(intent_ctx["fused_budgets"][0, 0].item()),
+            "predicted_cost": float(predicted_cost[0, 0].item()),
         }
         return norm_action_np, env_action, diagnostics
 
@@ -1031,6 +1055,15 @@ class LatentConstrainedMoETrainer:
         post_change_budget_error = 0.0
         post_change_utility = 0.0
         post_change_steps = 0
+        delta_omega_exp = 0.0
+        delta_omega_inf = 0.0
+        delta_omega_fused = 0.0
+        delta_budget_exp = 0.0
+        delta_budget_inf = 0.0
+        delta_budget_fused = 0.0
+        epsilon_cost = 0.0
+        uncertainty_values: list[float] = []
+        delta_inf_values: list[float] = []
 
         while not done and episode_steps < self.env_info.max_episode_steps:
             pref = preferences[min(episode_steps, len(preferences) - 1)]
@@ -1071,16 +1104,31 @@ class LatentConstrainedMoETrainer:
             if use_history:
                 inferred_pref = np.asarray(diagnostics["inferred_preferences"], dtype=np.float32)
                 fused_pref = np.asarray(diagnostics["fused_preferences"], dtype=np.float32)
+                observed_pref_l2 = float(np.linalg.norm(observed_pref - pref, ord=2))
+                inferred_pref_l2 = float(np.linalg.norm(inferred_pref - pref, ord=2))
+                fused_pref_l2 = float(np.linalg.norm(fused_pref - pref, ord=2))
+                observed_budget_abs = abs(observed_budget - budget)
+                inferred_budget_abs = abs(float(diagnostics["inferred_budget"]) - budget)
+                fused_budget_abs = abs(float(diagnostics["fused_budget"]) - budget)
                 belief_pref_l1 += float(np.abs(inferred_pref - pref).mean())
                 fused_pref_l1 += float(np.abs(fused_pref - pref).mean())
-                belief_budget_mae += abs(float(diagnostics["inferred_budget"]) - budget)
-                fused_budget_mae += abs(float(diagnostics["fused_budget"]) - budget)
+                belief_budget_mae += inferred_budget_abs
+                fused_budget_mae += fused_budget_abs
                 adaptive_mix_mean += float(diagnostics["adaptive_mix"])
                 belief_uncertainty_mean += float(diagnostics["belief_uncertainty"])
+                delta_omega_exp += observed_pref_l2
+                delta_omega_inf += inferred_pref_l2
+                delta_omega_fused += fused_pref_l2
+                delta_budget_exp += observed_budget_abs
+                delta_budget_inf += inferred_budget_abs
+                delta_budget_fused += fused_budget_abs
+                epsilon_cost += abs(float(diagnostics["predicted_cost"]) - float(constraint))
+                uncertainty_values.append(float(diagnostics["belief_uncertainty"]))
+                delta_inf_values.append(inferred_pref_l2)
                 if pref_cooldown > 0:
                     post_change_pref_error += float(np.abs(fused_pref - pref).mean())
                 if budget_cooldown > 0:
-                    post_change_budget_error += abs(float(diagnostics["fused_budget"]) - budget)
+                    post_change_budget_error += fused_budget_abs
                 if pref_cooldown > 0 or budget_cooldown > 0:
                     post_change_utility += float(np.dot(pref, reward_vec))
                     post_change_steps += 1
@@ -1125,6 +1173,18 @@ class LatentConstrainedMoETrainer:
                     "post_change_pref_error": float(post_change_pref_error / max(post_change_steps, 1)),
                     "post_change_budget_error": float(post_change_budget_error / max(post_change_steps, 1)),
                     "post_change_utility": float(post_change_utility / max(post_change_steps, 1)),
+                    "delta_omega": float(delta_omega_fused / denom),
+                    "delta_budget": float(delta_budget_fused / denom),
+                    "epsilon_cost": float(epsilon_cost / denom),
+                    "delta_omega_exp": float(delta_omega_exp / denom),
+                    "delta_omega_inf": float(delta_omega_inf / denom),
+                    "delta_omega_fused": float(delta_omega_fused / denom),
+                    "delta_budget_exp": float(delta_budget_exp / denom),
+                    "delta_budget_inf": float(delta_budget_inf / denom),
+                    "delta_budget_fused": float(delta_budget_fused / denom),
+                    "gate_alpha_mean": float(adaptive_mix_mean / denom),
+                    "uncertainty_mean": float(belief_uncertainty_mean / denom),
+                    "uncertainty_delta_omega_inf_spearman": self._spearman_corr(uncertainty_values, delta_inf_values),
                 }
             )
         return metrics
@@ -1194,6 +1254,32 @@ class LatentConstrainedMoETrainer:
             metrics["story_history_violation_delta"] = (
                 metrics["story_full_violation_rate"] - metrics["story_observed_only_violation_rate"]
             )
+        if "story_full_delta_omega" in metrics:
+            metrics["delta_omega"] = metrics["story_full_delta_omega"]
+        if "story_full_delta_budget" in metrics:
+            metrics["delta_budget"] = metrics["story_full_delta_budget"]
+        if "story_full_epsilon_cost" in metrics:
+            metrics["epsilon_cost"] = metrics["story_full_epsilon_cost"]
+        if "story_full_delta_omega_exp" in metrics:
+            metrics["delta_exp"] = metrics["story_full_delta_omega_exp"]
+        elif "story_full_observed_pref_l1" in metrics:
+            metrics["delta_exp"] = metrics["story_full_observed_pref_l1"]
+        if "story_full_delta_omega_inf" in metrics:
+            metrics["delta_inf"] = metrics["story_full_delta_omega_inf"]
+        elif "story_full_belief_pref_l1" in metrics:
+            metrics["delta_inf"] = metrics["story_full_belief_pref_l1"]
+        if "story_full_delta_omega_fused" in metrics:
+            metrics["delta_fused"] = metrics["story_full_delta_omega_fused"]
+        elif "story_full_fused_pref_l1" in metrics:
+            metrics["delta_fused"] = metrics["story_full_fused_pref_l1"]
+        if "story_full_gate_alpha_mean" in metrics:
+            metrics["gate_alpha_mean"] = metrics["story_full_gate_alpha_mean"]
+        if "story_full_uncertainty_mean" in metrics:
+            metrics["uncertainty_mean"] = metrics["story_full_uncertainty_mean"]
+        if "story_full_uncertainty_delta_omega_inf_spearman" in metrics:
+            metrics["uncertainty_delta_omega_inf_spearman"] = metrics["story_full_uncertainty_delta_omega_inf_spearman"]
+        if "story_full_scalarized_return_per_step" in metrics:
+            metrics["sr"] = metrics["story_full_scalarized_return_per_step"]
         return {"metrics": metrics, "episodes": per_episode}
 
     def _project_distribution(
