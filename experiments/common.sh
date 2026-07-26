@@ -151,6 +151,7 @@ exp_run_becon_variant() {
   local belief_tcn_layers="${BECON_BELIEF_TCN_LAYERS:-2}"
   local belief_tcn_kernel_size="${BECON_BELIEF_TCN_KERNEL_SIZE:-3}"
   local intent_mix="${BECON_INTENT_MIX:-0.5}"
+  local fusion_mode="${BECON_FUSION_MODE:-uncertainty}"
   local intent_coef="${BECON_INTENT_COEF:-1.0}"
   local belief_kl_coef="${BECON_BELIEF_KL_COEF:-0.001}"
   local active_query_coef="${BECON_ACTIVE_QUERY_COEF:-0.0}"
@@ -199,6 +200,16 @@ exp_run_becon_variant() {
       ;;
     observed_only|no_fusion)
       intent_mix="0.0"
+      ;;
+    no_uncertainty_gate|fixed_fusion|fixed_alpha_fusion)
+      fusion_mode="fixed"
+      ;;
+    shuffled_uncertainty|shuffled_uncertainty_gate)
+      fusion_mode="shuffled_uncertainty"
+      ;;
+    recurrent_concat|gru_concat)
+      fusion_mode="recurrent_concat"
+      intent_coef="0.0"
       ;;
     no_history_belief|no_context_gate)
       intent_enabled=0
@@ -342,6 +353,7 @@ exp_run_becon_variant() {
     --active-query-coef "$active_query_coef"
     --intent-transition-coef "$intent_transition_coef"
     --intent-mix "$intent_mix"
+    --fusion-mode "$fusion_mode"
     --intent-coef "$intent_coef"
     --belief-kl-coef "$belief_kl_coef"
     --constraint-coef "$constraint_coef"

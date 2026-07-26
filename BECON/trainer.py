@@ -122,6 +122,7 @@ class TrainerConfig:
     intent_dim: int = 64
     use_intent: bool = True
     intent_mix: float = 0.5
+    fusion_mode: str = "uncertainty"
     intent_coef: float = 1.0
     intent_transition_coef: float = 0.5
     belief_kl_coef: float = 1e-3
@@ -761,24 +762,60 @@ class LatentConstrainedMoETrainer:
                 "fused_budgets": model_budgets,
                 "effective_preferences": effective_preferences,
             }
+        has_history = history_lengths.view(-1, 1).gt(0).to(observed_preferences.dtype)
+        mix = float(np.clip(self.config.intent_mix, 0.0, 1.0))
+        if self.config.fusion_mode == "recurrent_concat":
+            belief_state = self.model.infer_belief(histories, history_lengths)
+            zero_scalar = torch.zeros((observed_preferences.shape[0], 1), device=observed_preferences.device, dtype=observed_preferences.dtype)
+            fused_preferences = self._normalize_preference_tensor(observed_preferences, objective_masks)
+            model_budgets = observed_budgets if self.config.use_feasibility else zero_scalar
+            effective_preferences = self._effective_preferences(
+                fused_preferences,
+                objective_masks,
+                model_budgets,
+                intents=belief_state.sample,
+            )
+            return {
+                "intents": belief_state.sample,
+                "belief_mean": belief_state.mean,
+                "belief_logvar": belief_state.logvar,
+                "belief_std": belief_state.std,
+                "belief_uncertainty": belief_state.uncertainty,
+                "belief_confidence": has_history,
+                "adaptive_mix": zero_scalar,
+                "inferred_preferences": fused_preferences,
+                "inferred_budgets": model_budgets,
+                "fused_preferences": fused_preferences,
+                "fused_budgets": model_budgets,
+                "effective_preferences": effective_preferences,
+            }
         belief_state, inferred_preferences, inferred_budgets = self.model.infer_preference_budget(
             histories,
             history_lengths,
             objective_masks,
         )
-        has_history = history_lengths.view(-1, 1).gt(0).to(observed_preferences.dtype)
-        mix = float(np.clip(self.config.intent_mix, 0.0, 1.0))
-
-        # P1: per-objective adaptive mixing when factored uncertainty is available
-        if belief_state.uncertainty_per_obj is not None:
-            # uncertainty_per_obj: [batch, reward_dim] → per-dim confidence
-            adaptive_mix_vec = mix * torch.exp(-belief_state.uncertainty_per_obj) * has_history
-            # Scalar aggregate for logging
-            confidence = adaptive_mix_vec.mean(dim=-1, keepdim=True)
-            adaptive_mix = adaptive_mix_vec          # [batch, K] — used for pref blending
+        if self.config.fusion_mode == "fixed":
+            confidence = has_history
+            adaptive_mix = mix * has_history
+        elif self.config.fusion_mode in {"uncertainty", "shuffled_uncertainty"}:
+            # P1: per-objective adaptive mixing when factored uncertainty is available
+            if belief_state.uncertainty_per_obj is not None:
+                # uncertainty_per_obj: [batch, reward_dim] → per-dim confidence
+                uncertainty_per_obj = belief_state.uncertainty_per_obj
+                if self.config.fusion_mode == "shuffled_uncertainty" and uncertainty_per_obj.shape[0] > 1:
+                    uncertainty_per_obj = uncertainty_per_obj[torch.randperm(uncertainty_per_obj.shape[0], device=uncertainty_per_obj.device)]
+                adaptive_mix_vec = mix * torch.exp(-uncertainty_per_obj) * has_history
+                # Scalar aggregate for logging
+                confidence = adaptive_mix_vec.mean(dim=-1, keepdim=True)
+                adaptive_mix = adaptive_mix_vec          # [batch, K] — used for pref blending
+            else:
+                uncertainty = belief_state.uncertainty
+                if self.config.fusion_mode == "shuffled_uncertainty" and uncertainty.shape[0] > 1:
+                    uncertainty = uncertainty[torch.randperm(uncertainty.shape[0], device=uncertainty.device)]
+                confidence = torch.exp(-uncertainty) * has_history
+                adaptive_mix = mix * confidence          # [batch, 1] — broadcast over K
         else:
-            confidence = torch.exp(-belief_state.uncertainty) * has_history
-            adaptive_mix = mix * confidence          # [batch, 1] — broadcast over K
+            raise ValueError(f"Unsupported fusion_mode: {self.config.fusion_mode!r}")
 
         fused_preferences = self._normalize_preference_tensor(
             (1.0 - adaptive_mix) * observed_preferences + adaptive_mix * inferred_preferences,

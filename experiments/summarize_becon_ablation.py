@@ -11,7 +11,14 @@ from statistics import mean, stdev
 
 CASE_ORDER = [
     "full",
+    "belief_feasible",
+    "recurrent_concat",
+    "fixed_alpha_fusion",
+    "no_uncertainty_gate",
+    "shuffled_uncertainty",
     "no_intent",
+    "observed_only",
+    "no_history_belief",
     "no_active_query",
     "no_belief_kl",
     "no_intent_transition",

@@ -8,7 +8,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 : "${DEVICE:=auto}"
 : "${BUDGET:=0.01}"
 : "${ACTION_COST_COEF:=0.01}"
-: "${VARIANTS:=belief_feasible observed_only no_history_belief no_feasibility}"
+: "${VARIANTS:=belief_feasible no_uncertainty_gate observed_only no_history_belief no_feasibility}"
 
 require_classic_deps() {
   if python -c "import Box2D" >/dev/null 2>&1; then

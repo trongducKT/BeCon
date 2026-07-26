@@ -155,6 +155,14 @@ preference_drift in {0.05, 0.1, 0.2, 0.4}
 The BECON component ablation variants are:
 
 - `belief_feasible`: full/default BECON configuration.
+- `no_uncertainty_gate`: keeps the belief inference path and the same
+  `intent_mix`, but replaces uncertainty-gated fusion with a fixed mixture.
+- `recurrent_concat`: removes task decoding and fusion; the policy receives
+  the history belief state together with the observed preference/budget.
+- `fixed_alpha_fusion`: removes uncertainty dependence from the fusion weight;
+  the observed and belief-derived descriptors are mixed with constant alpha.
+- `shuffled_uncertainty`: keeps the gate formula but permutes uncertainty
+  across each training batch to disrupt uncertainty calibration.
 - `observed_only`: sets `intent_mix = 0.0`; the policy uses the observed
   preference/budget path without fusing inferred intent.
 - `no_history_belief`: disables the intent/belief path and sets

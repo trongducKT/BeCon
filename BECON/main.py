@@ -79,6 +79,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--intent-dim", type=int, default=64)
     parser.add_argument("--disable-intent", action="store_true", default=False)
     parser.add_argument("--intent-mix", type=float, default=0.5)
+    parser.add_argument(
+        "--fusion-mode",
+        choices=("uncertainty", "fixed", "shuffled_uncertainty", "recurrent_concat"),
+        default="uncertainty",
+        help=(
+            "How to use history belief with observed task signals. 'fixed' removes uncertainty dependence, "
+            "'shuffled_uncertainty' permutes gate uncertainty across a batch, and 'recurrent_concat' feeds "
+            "GRU(H_t) with the observed descriptor without decoding/fusion."
+        ),
+    )
     parser.add_argument("--intent-coef", type=float, default=1.0)
     parser.add_argument("--intent-transition-coef", type=float, default=0.5)
     parser.add_argument("--belief-kl-coef", type=float, default=1e-3)
@@ -172,6 +182,7 @@ def build_config(args: argparse.Namespace, device: str) -> TrainerConfig:
         intent_dim=args.intent_dim,
         use_intent=not args.disable_intent,
         intent_mix=args.intent_mix,
+        fusion_mode=args.fusion_mode,
         intent_coef=args.intent_coef,
         intent_transition_coef=args.intent_transition_coef,
         belief_kl_coef=args.belief_kl_coef,

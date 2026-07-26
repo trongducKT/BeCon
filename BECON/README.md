@@ -336,6 +336,10 @@ Each algorithm gets its own subdirectory with standardized JSON evaluation files
 For the paper-style evaluation of the proposed algorithm, compare:
 
 - `full`: belief-conditioned control + active query + feasibility-aware optimization + drift preference
+- `recurrent_concat`: removes task decoding and fusion; feeds the history belief with the observed descriptor
+- `fixed_alpha_fusion`: replaces uncertainty-gated fusion with a constant fusion weight
+- `no_uncertainty_gate`: keeps belief inference but uses a fixed observed/belief mixture instead of uncertainty-gated fusion
+- `shuffled_uncertainty`: permutes uncertainty across the batch before computing the gate
 - `no_intent`: removes latent intent inference and belief-conditioned control
 - `no_active_query`: removes uncertainty-weighted probing
 - `no_belief_kl`: removes posterior regularization for belief learning
